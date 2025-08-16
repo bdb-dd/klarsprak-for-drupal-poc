@@ -1,0 +1,7 @@
+use plain language analysis:
+  title: 'Use plain language analysis'
+  description: 'Allows users to analyze content for plain language compliance'
+
+administer plain language settings:
+  title: 'Administer plain language settings'
+  description: 'Configure plain language analysis settings'

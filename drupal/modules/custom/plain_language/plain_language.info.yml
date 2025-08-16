@@ -1,0 +1,11 @@
+name: Plain Language
+type: module
+description: 'Provides plain language analysis and suggestions for content editors'
+core_version_requirement: ^10 || ^11
+package: Content authoring
+dependencies:
+  - drupal:ckeditor5
+  - drupal:node
+
+# Configure CKEditor 5 plugin
+configure: plain_language.settings

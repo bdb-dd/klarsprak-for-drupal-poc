@@ -1,0 +1,6 @@
+api_endpoint: ''
+readability_threshold: 60
+max_sentence_length: 25
+check_passive_voice: true
+enable_real_time: false
+external_service: 'none'

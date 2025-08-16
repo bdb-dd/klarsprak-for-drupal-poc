@@ -1,0 +1,50 @@
+.form-item-external-service {
+  margin-bottom: 1.5rem;
+}
+
+.form-item-api-endpoint {
+  margin-bottom: 1.5rem;
+}
+
+.form-item-api-endpoint[disabled] {
+  opacity: 0.6;
+}
+
+.form-item-readability-threshold .description,
+.form-item-max-sentence-length .description {
+  display: block;
+  margin-top: 0.25rem;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.form-item-enable-real-time {
+  margin-top: 2rem;
+  padding: 1rem;
+  background-color: #f0f8ff;
+  border: 1px solid #b0d4ff;
+  border-radius: 4px;
+}
+
+.form-item-enable-real-time .description {
+  margin-top: 0.5rem;
+  color: #004085;
+  font-weight: 500;
+}
+
+fieldset.plain-language-settings-advanced {
+  margin-top: 2rem;
+}
+
+.plain-language-settings-info {
+  margin-bottom: 2rem;
+  padding: 1rem;
+  background-color: #e7f3ff;
+  border: 1px solid #b0d4ff;
+  border-radius: 4px;
+}
+
+.plain-language-settings-info h3 {
+  margin-top: 0;
+  color: #004085;
+}

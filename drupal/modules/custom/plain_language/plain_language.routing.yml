@@ -1,0 +1,17 @@
+plain_language.analyze:
+  path: '/api/plain-language/analyze'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageController::analyze'
+  requirements:
+    _permission: 'use plain language analysis'
+  methods: [POST]
+  options:
+    _csrf_token: TRUE
+
+plain_language.settings:
+  path: '/admin/config/content/plain-language'
+  defaults:
+    _form: '\Drupal\plain_language\Form\PlainLanguageSettingsForm'
+    _title: 'Plain Language Settings'
+  requirements:
+    _permission: 'administer plain language settings'

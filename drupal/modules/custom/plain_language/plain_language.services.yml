@@ -1,0 +1,4 @@
+services:
+  plain_language.analyzer:
+    class: Drupal\plain_language\Service\PlainLanguageAnalyzer
+    arguments: ['@config.factory']

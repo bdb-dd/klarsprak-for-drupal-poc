@@ -1,0 +1,22 @@
+plain_language.settings:
+  type: config_object
+  label: 'Plain Language Settings'
+  mapping:
+    api_endpoint:
+      type: string
+      label: 'API Endpoint'
+    readability_threshold:
+      type: integer
+      label: 'Readability Threshold'
+    max_sentence_length:
+      type: integer
+      label: 'Maximum Sentence Length'
+    check_passive_voice:
+      type: boolean
+      label: 'Check Passive Voice'
+    enable_real_time:
+      type: boolean
+      label: 'Enable Real-time Analysis'
+    external_service:
+      type: string
+      label: 'External Service'
