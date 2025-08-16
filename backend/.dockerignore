@@ -1,0 +1,12 @@
+target/
+.lein-*
+.nrepl-port
+*.log
+.git/
+.gitignore
+README.md
+test/
+dev/
+resources/test/
+*.iml
+.idea/

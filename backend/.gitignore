@@ -1,0 +1,9 @@
+target/
+.cpcache/
+.nrepl-port
+*.log
+.lsp/
+.clj-kondo/
+*.iml
+.idea/
+.DS_Store

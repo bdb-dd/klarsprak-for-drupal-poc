@@ -1,0 +1,74 @@
+(ns digdir.routes.api
+  (:require [compojure.core :refer [defroutes GET POST]]
+            [digdir.text-quality :as text-quality]
+            [clojure.tools.logging :as log]))
+
+(defn analyze-text-handler [request]
+  (let [body (:body request)
+        text (get body :text "")
+        language (get body :language "no")]
+    (if (empty? text)
+      {:status 400
+       :body {:error "Text is required"}}
+      (try
+        (let [analysis (text-quality/check-plain-language text)
+              suggestions (text-quality/suggest-simplifications text)]
+          {:status 200
+           :body {:analysis analysis
+                  :suggestions suggestions
+                  :language language}})
+        (catch Exception e
+          (log/error e "Error analyzing text")
+          {:status 500
+           :body {:error "Failed to analyze text"
+                  :message (.getMessage e)}})))))
+
+(defn readability-score-handler [request]
+  (let [body (:body request)
+        text (get body :text "")]
+    (if (empty? text)
+      {:status 400
+       :body {:error "Text is required"}}
+      (try
+        (let [score (text-quality/calculate-readability-score text)]
+          {:status 200
+           :body {:readability score}})
+        (catch Exception e
+          (log/error e "Error calculating readability score")
+          {:status 500
+           :body {:error "Failed to calculate readability score"
+                  :message (.getMessage e)}})))))
+
+(defn suggest-improvements-handler [request]
+  (let [body (:body request)
+        text (get body :text "")]
+    (if (empty? text)
+      {:status 400
+       :body {:error "Text is required"}}
+      (try
+        (let [suggestions (text-quality/suggest-simplifications text)]
+          {:status 200
+           :body {:suggestions suggestions
+                  :count (count suggestions)}})
+        (catch Exception e
+          (log/error e "Error generating suggestions")
+          {:status 500
+           :body {:error "Failed to generate suggestions"
+                  :message (.getMessage e)}})))))
+
+(defroutes routes
+  ;; Plain language analysis endpoint (matches Drupal module)
+  (POST "/plain-language/analyze" request
+    (analyze-text-handler request))
+  
+  ;; Additional endpoints
+  (POST "/readability/score" request
+    (readability-score-handler request))
+  
+  (POST "/suggestions" request
+    (suggest-improvements-handler request))
+  
+  ;; Get configuration/rules
+  (GET "/config/rules" []
+    {:status 200
+     :body text-quality/plain-language-rules}))
