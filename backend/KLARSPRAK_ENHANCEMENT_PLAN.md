@@ -3,6 +3,11 @@
 ## Overview
 This document outlines a comprehensive plan for enhancing the text analysis tools in our backend service to better support klarspråk (clear language) principles based on ISO 24495-1 and Norwegian government standards.
 
+### Key Design Principles
+1. **Performance First**: All analysis tools implemented in code for speed and repeatability
+2. **Hybrid Intelligence**: Combine deterministic heuristics with LLM-powered suggestions
+3. **Scalability**: Support high-volume document processing with minimal latency
+
 ## 1. Core ISO 24495-1 Compliance Module
 
 Implement the four governing principles from the ISO standard:
@@ -70,19 +75,39 @@ Implement the four governing principles from the ISO standard:
 - Table complexity scoring
 - Visual hierarchy validation
 
-## 4. Machine Learning Integration
+## 4. Hybrid Analysis Architecture
 
-### Context-Aware Suggestions
-- Train on successful klarspråk examples
-- Domain-specific adaptation
-- User feedback learning loop
-- Continuous improvement system
+### Code-Based Analysis Engine
+All metrics and analysis functions implemented as deterministic code:
+- **Performance**: Sub-second analysis for documents up to 10,000 words
+- **Consistency**: Identical inputs produce identical outputs
+- **Testability**: Comprehensive unit tests for all analysis functions
+- **Metrics**: All scoring algorithms implemented in pure Clojure
 
-### Audience Profiling
-- Automatic target group detection
-- Reading level recommendation
-- Vocabulary adjustment suggestions
-- Tone appropriateness scoring
+### LLM Integration Layer
+
+#### Multi-Provider LLM Client
+Support for multiple LLM providers with unified interface:
+- **OpenAI GPT-5** integration
+- **Anthropic Claude Sonnet 4.1** integration
+- Provider-agnostic abstraction layer
+- Automatic fallback and load balancing
+- Response caching for cost optimization
+
+#### LLM-Powered Features
+- **Contextual Rewriting**: Generate alternative phrasings
+- **Tone Adjustment**: Adapt text for different audiences
+- **Explanation Generation**: Clarify complex concepts
+- **Summary Creation**: Produce clear summaries of dense text
+- **Cultural Adaptation**: Adjust for regional variations
+
+### Heuristic-Based Suggestions
+Pre-coded improvement rules for common issues:
+- Word replacement dictionary (complex → simple)
+- Sentence splitting algorithms
+- Passive-to-active voice conversion
+- Bureaucratic phrase alternatives
+- Technical term simplification
 
 ## 5. Evaluation & Testing Framework
 
@@ -138,18 +163,94 @@ New endpoints to add:
 
 ## Implementation Priority
 
-1. **Phase 1**: Core ISO compliance and enhanced Norwegian language features
-2. **Phase 2**: Advanced metrics engine and API enhancements
-3. **Phase 3**: Machine learning integration and evaluation framework
-4. **Phase 4**: Integration features and knowledge base
+### Phase 1: Core Analysis Engine (Code-based)
+- Implement all ISO 24495-1 metrics in Clojure
+- Build Norwegian language analyzers
+- Create heuristic suggestion engine
+- Establish performance benchmarks
 
-## Technical Considerations
+### Phase 2: LLM Integration
+- Implement multi-provider LLM client
+- Add OpenAI GPT-5 support
+- Add Anthropic Claude Sonnet 4.1 support
+- Build caching and fallback systems
+
+### Phase 3: Advanced Features
+- Enhanced API endpoints
+- Batch processing capabilities
+- Real-time analysis streaming
+- Comprehensive reporting
+
+### Phase 4: Optimization & Scale
+- Performance tuning
+- Horizontal scaling support
+- Advanced caching strategies
+- Production monitoring
+
+## Technical Architecture
+
+### Analysis Pipeline
+1. **Pre-processing** (Code-based)
+   - Text normalization
+   - Sentence segmentation
+   - Token analysis
+   - Structure extraction
+
+2. **Core Analysis** (Code-based)
+   - All ISO 24495-1 metrics
+   - Norwegian language features
+   - Readability calculations
+   - Structure validation
+
+3. **Suggestion Generation** (Hybrid)
+   - Heuristic rules for common patterns
+   - LLM calls for complex rewrites
+   - Caching layer for repeated patterns
+
+### LLM Client Implementation
+```clojure
+;; Unified LLM client interface
+(defprotocol LLMProvider
+  (generate-suggestion [this prompt context])
+  (rewrite-text [this text target-audience])
+  (explain-concept [this concept reading-level]))
+
+;; Provider implementations
+(defrecord OpenAIClient [api-key model]
+  LLMProvider
+  ;; GPT-5 implementation
+  )
+
+(defrecord AnthropicClient [api-key model]
+  LLMProvider
+  ;; Claude Sonnet 4.1 implementation
+  )
+
+;; Smart router with fallback
+(defn create-llm-client []
+  (MultiProviderClient. 
+    [(->OpenAIClient (env :openai-key) "gpt-5")
+     (->AnthropicClient (env :anthropic-key) "claude-3-5-sonnet-20241022")]
+    {:cache-ttl 3600
+     :max-retries 3
+     :timeout 30000}))
+```
+
+### Performance Targets
+- Analysis latency: <100ms for 1000-word documents
+- LLM suggestion latency: <2s with caching
+- Throughput: 1000+ documents/minute
+- Memory footprint: <500MB per worker
+
+### Technical Considerations
 
 - Maintain backward compatibility with existing API
-- Ensure scalability for large document processing
-- Implement caching for frequently used analyses
+- Implement comprehensive caching strategy
+- Use connection pooling for LLM providers
 - Provide configurable thresholds for all metrics
 - Support multiple output formats (JSON, PDF reports)
+- Implement rate limiting for LLM calls
+- Add comprehensive logging and monitoring
 
 ## References
 
