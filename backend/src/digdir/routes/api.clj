@@ -2,6 +2,7 @@
   (:require [compojure.core :refer [defroutes GET POST routes]]
             [digdir.text-quality :as text-quality]
             [digdir.routes.enhanced-api :as enhanced]
+            [digdir.routes.llm-api :as llm-api]
             [clojure.tools.logging :as log]))
 
 (defn analyze-text-handler [request]
@@ -74,7 +75,8 @@
     {:status 200
      :body text-quality/plain-language-rules}))
 
-;; Combine basic and enhanced routes
+;; Combine all routes
 (def routes
   (routes basic-routes
-          enhanced/enhanced-routes))
+          enhanced/enhanced-routes
+          llm-api/llm-routes))
