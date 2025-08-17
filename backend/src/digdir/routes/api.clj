@@ -1,6 +1,7 @@
 (ns digdir.routes.api
-  (:require [compojure.core :refer [defroutes GET POST]]
+  (:require [compojure.core :refer [defroutes GET POST routes]]
             [digdir.text-quality :as text-quality]
+            [digdir.routes.enhanced-api :as enhanced]
             [clojure.tools.logging :as log]))
 
 (defn analyze-text-handler [request]
@@ -56,7 +57,7 @@
            :body {:error "Failed to generate suggestions"
                   :message (.getMessage e)}})))))
 
-(defroutes routes
+(defroutes basic-routes
   ;; Plain language analysis endpoint (matches Drupal module)
   (POST "/plain-language/analyze" request
     (analyze-text-handler request))
@@ -72,3 +73,8 @@
   (GET "/config/rules" []
     {:status 200
      :body text-quality/plain-language-rules}))
+
+;; Combine basic and enhanced routes
+(def routes
+  (routes basic-routes
+          enhanced/enhanced-routes))
