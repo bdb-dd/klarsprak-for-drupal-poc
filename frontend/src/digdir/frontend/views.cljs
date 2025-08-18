@@ -142,8 +142,8 @@
      {:class score-class}
      (str (Math/round score))]))
 
-(defn analysis-results-view [{:keys [analysis]}]
-  (let [{:keys [current loading? error]} analysis]
+(defn analysis-results-view [state]
+  (let [{:keys [current loading? error]} (:analysis state)]
     
     [:div.results
      [:h3 "Analyseresultater"]
@@ -180,7 +180,51 @@
               (when (:sentence-count summary)
                 [:div [:strong "Setninger: "] (:sentence-count summary)])
               (when (:total-issues summary)
-                [:div [:strong "Problemer funnet: "] (:total-issues summary)])]])
+                [:div [:strong "Problemer funnet: "] (:total-issues summary)])
+              (when (:improvement-type summary)
+                [:div [:strong "Forbedring: "] (:improvement-type summary)])
+              (when (:execution-time summary)
+                [:div [:strong "Behandlingstid: "] (:execution-time summary) "ms"])]])
+          
+          (when (get-in current [:summary :has-improved-text])
+            (let [original-text (get-in current [:improvement-result :original])
+                  improved-text (get-in current [:summary :improved-text])
+                  active-tab (get-in state [:ui :text-comparison-tab] :improved)]
+              [:div.improved-text-section
+               [:h4 "Tekstsammenligning"]
+               [:div.tab-control
+                {:style {:margin "1rem 0"}}
+                [:div.tab-headers
+                 {:style {:display "flex" :border-bottom "2px solid #e2e8f0"}}
+                 [:button.tab-header
+                  {:class (when (= active-tab :original) "active")
+                   :style {:padding "0.5rem 1rem" :border "none" :background "none"
+                           :border-bottom (when (= active-tab :original) "2px solid #3b82f6")
+                           :color (if (= active-tab :original) "#3b82f6" "#6b7280")
+                           :cursor "pointer"}
+                   :on {:click [[:ui/ax.set-text-comparison-tab :original]]}}
+                  "Original tekst"]
+                 [:button.tab-header
+                  {:class (when (= active-tab :improved) "active")
+                   :style {:padding "0.5rem 1rem" :border "none" :background "none"
+                           :border-bottom (when (= active-tab :improved) "2px solid #3b82f6")
+                           :color (if (= active-tab :improved) "#3b82f6" "#6b7280")
+                           :cursor "pointer"}
+                   :on {:click [[:ui/ax.set-text-comparison-tab :improved]]}}
+                  "Forbedret tekst"]]
+                [:div.tab-content
+                 {:style {:background "#f8fafc" :padding "1rem" :border-radius "0 0 8px 8px"
+                          :border "1px solid #e2e8f0" :min-height "200px"}}
+                 [:p {:style {:white-space "pre-wrap" :margin 0 :line-height "1.6"}}
+                  (if (= active-tab :improved) improved-text original-text)]]]
+               [:div.improvement-actions
+                {:style {:margin-top "0.5rem" :display "flex" :gap "0.5rem"}}
+                [:button.btn.btn-primary.btn-small
+                 {:on {:click [[:text/ax.update-content improved-text]]}}
+                 "Bruk forbedret tekst"]
+                [:button.btn.btn-secondary.btn-small
+                 {:on {:click [[:analysis/ax.clear]]}}
+                 "Behold original"]]]))
           
           (when (:iso-compliance current)
             [:div.iso-compliance
@@ -188,9 +232,9 @@
              [:div.compliance-details
               (let [iso (:iso-compliance current)]
                 [:div
-                 [:div [:strong "Forståelighet: "] (get-in iso [:understand :score]) "/100"]
-                 [:div [:strong "Brukervennlighet: "] (get-in iso [:use :score]) "/100"]
-                 [:div [:strong "Målgruppetilpasning: "] (get-in iso [:target :score]) "/100"]])]])
+                 [:div [:strong "Forståelighet: "] (get-in iso [:principles :understand :score]) "/100"]
+                 [:div [:strong "Brukervennlighet: "] (get-in iso [:principles :use :score]) "/100"]
+                 [:div [:strong "Målgruppetilpasning: "] (get-in iso [:principles :target-adapted :score]) "/100"]])]])
           
           [:div.action-buttons
            {:style {:margin-top "1rem" :display "flex" :gap "0.5rem"}}
@@ -209,11 +253,24 @@
 (defn suggestion-item-view [suggestion]
   [:div.suggestion-item
    {:class (when (:applied? suggestion) "applied")}
-   [:h5 (:title suggestion "Forbedring")]
-   [:p (:description suggestion)]
-   (when (:example suggestion)
+   [:h5 (case (:type suggestion)
+          :word-replacement "Ordbytte"
+          :sentence-split "Del setning"
+          :passive-to-active "Aktiv form"
+          :sentence-reorder "Omorganiser setning"
+          :paragraph-split "Del avsnitt"
+          :add-headings "Legg til overskrifter"
+          :convert-to-list "Bruk lister"
+          :reduce-complexity "Reduser kompleksitet"
+          :explain-abbreviations "Forklar forkortelser"
+          :format-numbers "Formater tall"
+          "Forbedring")]
+   [:p (:reason suggestion)]
+   (when (and (:original suggestion) (:replacement suggestion))
      [:div.suggestion-example
-      [:strong "Eksempel: "] (:example suggestion)])
+      [:strong "Erstatt: "] [:code (:original suggestion)]
+      [:br]
+      [:strong "Med: "] [:code (:replacement suggestion)]])
    
    [:div.suggestion-actions
     (when-not (:applied? suggestion)

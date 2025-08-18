@@ -70,6 +70,9 @@
       [:ui/ax.clear-error]
       {:new-state (assoc-in state [:ui :error] nil)}
       
+      [:ui/ax.set-text-comparison-tab tab]
+      {:new-state (assoc-in state [:ui :text-comparison-tab] tab)}
+      
       ;; ============= Text Actions =============
       [:text/ax.update-content text]
       (let [stats (db/text-stats text)]
@@ -100,11 +103,31 @@
                       (assoc-in [:analysis :error] nil))}
       
       [:analysis/ax.success result]
-      (let [timestamp (js/Date.)]
+      (let [timestamp (js/Date.)
+            ;; Check if this is a quick improvement result
+            is-improvement? (contains? result :improvement-type)
+            processed-result (if is-improvement?
+                              ;; Convert improvement result to analysis format
+                              (let [quality-score (get-in result [:validation :quality-score])
+                                    numeric-score (case quality-score
+                                                   "excellent" 90
+                                                   "good" 75
+                                                   "acceptable" 60
+                                                   50)]
+                                {:overall-score numeric-score
+                                 :summary {:overall-score numeric-score
+                                          :improvement-type (:improvement-type result)
+                                          :execution-time (:execution-time-ms result)
+                                          :has-improved-text true
+                                          :improved-text (:improved result)
+                                          :validation (:validation result)}
+                                 :improvement-result result})
+                              ;; Regular analysis result
+                              result)]
         {:new-state (-> state
-                        (assoc-in [:analysis :current] (assoc result :timestamp timestamp))
+                        (assoc-in [:analysis :current] (assoc processed-result :timestamp timestamp))
                         (assoc-in [:analysis :loading?] false)
-                        (update-in [:analysis :history] conj (assoc result :timestamp timestamp)))})
+                        (update-in [:analysis :history] conj (assoc processed-result :timestamp timestamp)))})
       
       [:analysis/ax.error error-msg]
       {:new-state (-> state

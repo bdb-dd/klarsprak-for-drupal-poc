@@ -101,7 +101,7 @@
                 (dispatch-action! [[:analysis/ax.success (:data response)]])
                 ;; Auto-fetch suggestions if analysis succeeded and not improvement type
                 (when (not (#{:quick :targeted} analysis-type))
-                  (dispatch-action! [[:api/fx.fetch-suggestions]])))
+                  (perform-effect! _replicant-data [:api/fx.fetch-suggestions])))
               (dispatch-action! [[:analysis/ax.error (:error response)]])))
           
           (catch :default e
