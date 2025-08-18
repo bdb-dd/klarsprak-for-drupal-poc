@@ -1,9 +1,63 @@
 (ns digdir.frontend.views
   "Pure view functions for Klarspråk frontend using Replicant patterns"
-  (:require [digdir.frontend.db :as db]))
+  (:require [digdir.frontend.db :as db]
+            [digdir.frontend.diff :as diff]))
 
 ;; ================================================================================
 ;; Utility Views
+;; ================================================================================
+
+(defn change-span
+  "Render a single change with Track Changes styling"
+  [change]
+  (let [{:keys [type text metadata]} change
+        base-style {:cursor "default"}
+        style (case type
+                :deleted (merge base-style
+                               {:text-decoration "line-through"
+                                :color "#dc2626"
+                                :background-color "#fef2f2"})
+                :added (merge base-style
+                              {:text-decoration "underline"
+                               :color "#059669"
+                               :background-color "#f0fdf4"})
+                :unchanged base-style)]
+    
+    [:span {:style style
+            :title metadata}
+     text]))
+
+(defn track-changes-view
+  "Display text with Track Changes-style markup"
+  [original-text improved-text state]
+  (let [granularity (get-in state [:ui :diff-granularity] :words)
+        changes (if (= granularity :sentences)
+                  (diff/diff-texts-by-sentences original-text improved-text)
+                  (diff/diff-texts original-text improved-text))]
+    [:div.track-changes-container
+     [:div.diff-controls
+      {:style {:margin-bottom "1rem" :display "flex" :align-items "center" :gap "1rem"}}
+      [:span {:style {:font-weight "bold" :color "#374151"}} "Detaljer:"]
+      [:label {:style {:display "flex" :align-items "center" :gap "0.5rem" :cursor "pointer"}}
+       [:input {:type "radio"
+                :name "diff-granularity"
+                :checked (= granularity :words)
+                :on {:change [[:ui/ax.set-diff-granularity :words]]}}]
+       [:span "Ord"]]
+      [:label {:style {:display "flex" :align-items "center" :gap "0.5rem" :cursor "pointer"}}
+       [:input {:type "radio"
+                :name "diff-granularity"
+                :checked (= granularity :sentences)
+                :on {:change [[:ui/ax.set-diff-granularity :sentences]]}}]
+       [:span "Setninger"]]]
+     [:div.track-changes
+      {:style {:line-height "1.8" :white-space "pre-wrap"}}
+      (for [[idx change] (map-indexed vector changes)]
+        ^{:key idx}
+        (change-span change))]]))
+
+;; ================================================================================
+;; Utility Views (continued)
 ;; ================================================================================
 
 (defn loading-spinner []
@@ -39,19 +93,78 @@
 ;; Text Input View
 ;; ================================================================================
 
-(defn text-input-view [{:keys [text ui]}]
-  (let [{:keys [content word-count character-count sentence-count]} text
+(defn text-input-view [state]
+  (let [{:keys [text ui]} state
+        {:keys [content word-count character-count sentence-count]} text
+        {:keys [current]} (:analysis state)
         loading? (:loading? ui)]
-    
+
     [:div.text-input-section
      [:h3 "Tekst for analyse"]
      
-     [:textarea.text-input
-      {:value content
-       :placeholder "Skriv eller lim inn teksten du vil analysere..."
-       :disabled loading?
-       :on {:input [[:text/ax.update-content :event/target.value]]}}]
-     
+     (when (get-in current [:summary :has-improved-text])
+       (let [original-text (get-in current [:improvement-result :original])
+             improved-text (get-in current [:summary :improved-text])
+             active-tab (get-in state [:ui :text-comparison-tab] :improved)]
+         [:div.improved-text-section 
+          [:div.tab-control
+           {:style {:margin "1rem 0"}}
+           [:div.tab-headers
+            {:style {:display "flex" :border-bottom "2px solid #e2e8f0"}}
+            [:button.tab-header
+             {:class (when (= active-tab :original) "active")
+              :style {:padding "0.5rem 1rem" :border "none" :background "none"
+                      :border-bottom (when (= active-tab :original) "2px solid #3b82f6")
+                      :color (if (= active-tab :original) "#3b82f6" "#6b7280")
+                      :cursor "pointer"}
+              :on {:click [[:ui/ax.set-text-comparison-tab :original]]}}
+             "Original tekst"]
+            [:button.tab-header
+             {:class (when (= active-tab :improved) "active")
+              :style {:padding "0.5rem 1rem" :border "none" :background "none"
+                      :border-bottom (when (= active-tab :improved) "2px solid #3b82f6")
+                      :color (if (= active-tab :improved) "#3b82f6" "#6b7280")
+                      :cursor "pointer"}
+              :on {:click [[:ui/ax.set-text-comparison-tab :improved]]}}
+             "Forbedret tekst"]
+            [:button.tab-header
+             {:class (when (= active-tab :changes) "active")
+              :style {:padding "0.5rem 1rem" :border "none" :background "none"
+                      :border-bottom (when (= active-tab :changes) "2px solid #3b82f6")
+                      :color (if (= active-tab :changes) "#3b82f6" "#6b7280")
+                      :cursor "pointer"}
+              :on {:click [[:ui/ax.set-text-comparison-tab :changes]]}}
+             "Endringer"]]
+           [:div.tab-content
+            {:style {:background "#f8fafc" :padding "1rem" :border-radius "0 0 8px 8px"
+                     :border "1px solid #e2e8f0" :min-height "200px"}}
+
+            (case active-tab
+              :original
+              [:textarea.text-input
+               {:value content
+                :placeholder "Skriv eller lim inn teksten du vil analysere..."
+                :disabled loading?
+                :on {:input [[:text/ax.update-content :event/target.value]]}}]
+              
+              :improved
+              [:p {:style {:white-space "pre-wrap" :margin 0 :line-height "1.6"}}
+               improved-text]
+              
+              :changes
+              (track-changes-view original-text improved-text state)
+              
+              ;; Default
+              nil)]]
+          [:div.improvement-actions
+           {:style {:margin-top "0.5rem" :display "flex" :gap "0.5rem"}}
+           [:button.btn.btn-primary.btn-small
+            {:on {:click [[:text/ax.update-content improved-text]]}}
+            "Bruk forbedret tekst"]
+           [:button.btn.btn-secondary.btn-small
+            {:on {:click [[:analysis/ax.clear]]}}
+            "Behold original"]]]))
+
      [:div.text-stats
       {:style {:display "flex" :justify-content "space-between"
                :margin-top "0.5rem" :font-size "0.9rem" :color "#6b7280"}}
@@ -59,7 +172,7 @@
       [:span (str (or character-count 0) " tegn")]
       (when sentence-count
         [:span (str sentence-count " setninger")])]
-     
+
      [:div.text-actions
       {:style {:margin-top "1rem" :display "flex" :gap "0.5rem"}}
       [:button.btn.btn-secondary
@@ -186,45 +299,7 @@
               (when (:execution-time summary)
                 [:div [:strong "Behandlingstid: "] (:execution-time summary) "ms"])]])
           
-          (when (get-in current [:summary :has-improved-text])
-            (let [original-text (get-in current [:improvement-result :original])
-                  improved-text (get-in current [:summary :improved-text])
-                  active-tab (get-in state [:ui :text-comparison-tab] :improved)]
-              [:div.improved-text-section
-               [:h4 "Tekstsammenligning"]
-               [:div.tab-control
-                {:style {:margin "1rem 0"}}
-                [:div.tab-headers
-                 {:style {:display "flex" :border-bottom "2px solid #e2e8f0"}}
-                 [:button.tab-header
-                  {:class (when (= active-tab :original) "active")
-                   :style {:padding "0.5rem 1rem" :border "none" :background "none"
-                           :border-bottom (when (= active-tab :original) "2px solid #3b82f6")
-                           :color (if (= active-tab :original) "#3b82f6" "#6b7280")
-                           :cursor "pointer"}
-                   :on {:click [[:ui/ax.set-text-comparison-tab :original]]}}
-                  "Original tekst"]
-                 [:button.tab-header
-                  {:class (when (= active-tab :improved) "active")
-                   :style {:padding "0.5rem 1rem" :border "none" :background "none"
-                           :border-bottom (when (= active-tab :improved) "2px solid #3b82f6")
-                           :color (if (= active-tab :improved) "#3b82f6" "#6b7280")
-                           :cursor "pointer"}
-                   :on {:click [[:ui/ax.set-text-comparison-tab :improved]]}}
-                  "Forbedret tekst"]]
-                [:div.tab-content
-                 {:style {:background "#f8fafc" :padding "1rem" :border-radius "0 0 8px 8px"
-                          :border "1px solid #e2e8f0" :min-height "200px"}}
-                 [:p {:style {:white-space "pre-wrap" :margin 0 :line-height "1.6"}}
-                  (if (= active-tab :improved) improved-text original-text)]]]
-               [:div.improvement-actions
-                {:style {:margin-top "0.5rem" :display "flex" :gap "0.5rem"}}
-                [:button.btn.btn-primary.btn-small
-                 {:on {:click [[:text/ax.update-content improved-text]]}}
-                 "Bruk forbedret tekst"]
-                [:button.btn.btn-secondary.btn-small
-                 {:on {:click [[:analysis/ax.clear]]}}
-                 "Behold original"]]]))
+          
           
           (when (:iso-compliance current)
             [:div.iso-compliance
@@ -321,10 +396,11 @@
    [:div.main-layout
     [:div.main-content
      (text-input-view state)
-     (analysis-results-view state)]
+     ]
     
     [:div.sidebar
      (analysis-controls-view state)
+     (analysis-results-view state)
      (when (db/should-show-suggestions? state)
        (suggestions-panel-view state))]]])
 

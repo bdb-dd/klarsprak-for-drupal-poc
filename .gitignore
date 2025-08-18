@@ -45,7 +45,7 @@ Thumbs.db
 docker-compose.override.yml
 
 # local build artifacts
-frontend/resources/public/js/
+**/frontend/resources/public/js/*.js
 
 
 # Deployment
@@ -68,3 +68,4 @@ cljs-runtime/
 
 
 
+frontend/resources/public/js/main.js

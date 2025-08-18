@@ -73,6 +73,9 @@
       [:ui/ax.set-text-comparison-tab tab]
       {:new-state (assoc-in state [:ui :text-comparison-tab] tab)}
       
+      [:ui/ax.set-diff-granularity granularity]
+      {:new-state (assoc-in state [:ui :diff-granularity] granularity)}
+      
       ;; ============= Text Actions =============
       [:text/ax.update-content text]
       (let [stats (db/text-stats text)]
