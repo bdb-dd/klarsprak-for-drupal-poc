@@ -24,6 +24,7 @@
    
    :settings {:analysis-type :comprehensive
               :target-audience :general
+              :improvement-aspect :understanding
               :include-llm? false
               :preserve-formality? false
               :backend-url "http://localhost:8051"}

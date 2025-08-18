@@ -88,7 +88,8 @@
                           (<! (api/quick-improve text :backend-url (:backend-url settings)))
                           
                           :targeted
-                          (<! (api/targeted-improve text (:target-audience settings)
+                          (<! (api/targeted-improve text (:improvement-aspect settings)
+                                                   :audience (:target-audience settings)
                                                    :backend-url (:backend-url settings)))
                           
                           ;; Default to comprehensive

@@ -65,7 +65,7 @@
 
 (defn loading-indicator [text]
   [:div.loading
-   [loading-spinner]
+   (loading-spinner)
    [:span (or text "Laster...")]])
 
 (defn error-message [error]
@@ -224,6 +224,20 @@
        [:option {:value "new-speakers"} "Nye språkbrukere"]
        [:option {:value "parents"} "Foreldre"]]]
      
+     ;; Show aspect selector only for targeted improvement
+     (when (= analysis-type :targeted)
+       [:div.control-group
+        [:label "Forbedringsaspekt"]
+        [:select.select
+         {:value (when-let [aspect (:improvement-aspect settings)] (name aspect))
+          :disabled loading?
+          :on {:change [[:settings/ax.update-improvement-aspect :event/target.value]]}}
+         [:option {:value "understanding"} "Forståelse"]
+         [:option {:value "findability"} "Finne informasjon"] 
+         [:option {:value "usability"} "Brukervennlighet"]
+         [:option {:value "adaptation"} "Målgruppetilpasning"]
+         [:option {:value "bureaucracy"} "Byråkratispråk"]]])
+     
      [:div.control-group
       [:div.checkbox-group
        [:div.checkbox-item
@@ -303,8 +317,20 @@
                 [:div [:strong "Problemer funnet: "] (:total-issues summary)])
               (when (:improvement-type summary)
                 [:div [:strong "Forbedring: "] (:improvement-type summary)])
+              (when (:targeted-aspect summary)
+                [:div [:strong "Målrettet: "] (case (:targeted-aspect summary)
+                                                "professional" "Profesjonell språkbruk"
+                                                "youth" "Tilpasset ungdom"
+                                                "elderly" "Tilpasset eldre"
+                                                "general" "Allmennheten"
+                                                (:targeted-aspect summary))])
               (when (:execution-time summary)
-                [:div [:strong "Behandlingstid: "] (:execution-time summary) "ms"])]])
+                (let [seconds (/ (:execution-time summary) 1000.0)
+                      formatted-seconds (.toFixed seconds 1)]
+                  [:div [:strong "Tid brukt på analysen: "] formatted-seconds " sek"]))
+              (when (:no-changes-made summary)
+                [:div {:style {:color "#059669" :font-weight "bold"}}
+                 "✓ Teksten er allerede tilpasset målgruppen"])]])
           
           
           

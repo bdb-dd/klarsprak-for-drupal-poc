@@ -99,6 +99,9 @@
       [:settings/ax.toggle-preserve-formality]
       {:new-state (update-in state [:settings :preserve-formality?] not)}
       
+      [:settings/ax.update-improvement-aspect aspect]
+      {:new-state (assoc-in state [:settings :improvement-aspect] (keyword aspect))}
+      
       ;; ============= Analysis Actions =============
       [:analysis/ax.start]
       {:new-state (-> state
@@ -107,8 +110,9 @@
       
       [:analysis/ax.success result]
       (let [timestamp (js/Date.)
-            ;; Check if this is a quick improvement result
-            is-improvement? (contains? result :improvement-type)
+            ;; Check if this is an improvement result (has improvement-type or aspect)
+            is-improvement? (or (contains? result :improvement-type)
+                               (contains? result :aspect))
             processed-result (if is-improvement?
                               ;; Convert improvement result to analysis format
                               (let [quality-score (get-in result [:validation :quality-score])
@@ -116,14 +120,20 @@
                                                    "excellent" 90
                                                    "good" 75
                                                    "acceptable" 60
-                                                   50)]
+                                                   "poor" 30
+                                                   50)
+                                    ;; Check if text was actually changed
+                                    text-changed? (not= (:original result) (:improved result))
+                                    aspect (:aspect result)]
                                 {:overall-score numeric-score
                                  :summary {:overall-score numeric-score
-                                          :improvement-type (:improvement-type result)
+                                          :improvement-type (or (:improvement-type result) "targeted")
                                           :execution-time (:execution-time-ms result)
-                                          :has-improved-text true
+                                          :has-improved-text text-changed?
                                           :improved-text (:improved result)
-                                          :validation (:validation result)}
+                                          :validation (:validation result)
+                                          :targeted-aspect aspect
+                                          :no-changes-made (not text-changed?)}
                                  :improvement-result result})
                               ;; Regular analysis result
                               result)]

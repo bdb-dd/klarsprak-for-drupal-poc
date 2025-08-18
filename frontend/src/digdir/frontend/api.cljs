@@ -12,7 +12,7 @@
 
 (def default-backend-url "http://localhost:8051")
 
-(def request-timeout 30000) ; 30 seconds
+(def request-timeout 60000) ; 60 seconds
 
 ;; ================================================================================
 ;; HTTP Utilities
@@ -188,12 +188,14 @@
 
 (defn targeted-improve
   "Improve specific aspect of text"
-  [text aspect & {:keys [backend-url] :or {backend-url default-backend-url}}]
+  [text aspect & {:keys [audience backend-url] :or {backend-url default-backend-url}}]
   (go
     (try
-      (let [response (<! (make-request :post
+      (let [payload (cond-> {:text text :aspect (name aspect)}
+                      audience (assoc :audience (name audience)))
+            response (<! (make-request :post
                                       (str backend-url "/api/v2/improve/targeted")
-                                      {:text text :aspect (name aspect)}))]
+                                      payload))]
         (extract-response response))
       (catch :default e
         {:success false :error (str "Network error: " (.-message e))}))))
