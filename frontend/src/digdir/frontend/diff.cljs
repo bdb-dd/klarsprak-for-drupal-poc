@@ -135,33 +135,103 @@
                 (as-> changes* (recur changes* (inc i1) (inc i2) (rest lcs-remaining)))))))))))
 
 ;; ================================================================================
-;; Group Consecutive Changes
+;; Group Consecutive Changes (Microsoft Word Style)
 ;; ================================================================================
+
+(defn is-whitespace? [text]
+  "Check if text is only whitespace"
+  (and text (re-matches #"\s+" text)))
+
+(defn group-document-changes
+  "Group changes by document source (deletions together, additions together)"
+  [changes]
+  (loop [remaining changes
+         result []]
+    (if (empty? remaining)
+      result
+      (let [current (first remaining)]
+        (cond
+          ;; Handle unchanged text that isn't just whitespace - add as-is
+          (and (= (:type current) :unchanged) 
+               (not (is-whitespace? (:text current))))
+          (recur (rest remaining) (conj result current))
+          
+          ;; Handle change blocks - collect consecutive deletions and additions
+          (#{:deleted :added} (:type current))
+          (let [;; Find all consecutive deletions and additions, including intervening whitespace
+                change-block (take-while 
+                              #(or (#{:deleted :added} (:type %))
+                                   (and (= (:type %) :unchanged) 
+                                        (is-whitespace? (:text %))))
+                              remaining)
+                rest-after-block (drop (count change-block) remaining)
+                
+                ;; Simple approach: extract all deletions and additions with their spaces
+                deletion-and-space-items (filter (fn [item]
+                                                   (or (= (:type item) :deleted)
+                                                       (and (= (:type item) :unchanged)
+                                                            (is-whitespace? (:text item))
+                                                            ;; Only include whitespace between deletions
+                                                            (some (fn [next-item] (= (:type next-item) :deleted))
+                                                                  (take 3 (drop (.indexOf change-block item) change-block))))))
+                                                change-block)
+                addition-and-space-items (filter (fn [item]
+                                                   (or (= (:type item) :added)
+                                                       (and (= (:type item) :unchanged)
+                                                            (is-whitespace? (:text item))
+                                                            ;; Only include whitespace between additions
+                                                            (some (fn [next-item] (= (:type next-item) :added))
+                                                                  (take 3 (drop (.indexOf change-block item) change-block))))))
+                                                change-block)
+                
+                deletion-text (apply str (map :text deletion-and-space-items))
+                addition-text (apply str (map :text addition-and-space-items))
+                
+                ;; Build the spans with preserved spacing
+                deletion-span (when (not (empty? deletion-text))
+                               {:type :deleted
+                                :words (mapcat :words (filter #(= (:type %) :deleted) change-block))
+                                :text deletion-text
+                                :metadata "Text removed"})
+                addition-span (when (not (empty? addition-text))
+                               {:type :added
+                                :words (mapcat :words (filter #(= (:type %) :added) change-block))
+                                :text addition-text
+                                :metadata "Text added"})]
+            
+            ;; Add the grouped spans and continue
+            (recur rest-after-block
+                   (cond-> result
+                     deletion-span (conj deletion-span)
+                     addition-span (conj addition-span))))
+          
+          ;; Handle standalone whitespace (pass through)
+          (and (= (:type current) :unchanged) 
+               (is-whitespace? (:text current)))
+          (recur (rest remaining) (conj result current))
+          
+          :else
+          (recur (rest remaining) (conj result current)))))))
 
 (defn group-consecutive-changes
   "Group consecutive changes of the same type, like Microsoft Word"
   [changes]
-  (reduce (fn [grouped change]
-            (let [last-change (peek grouped)]
-              (if (and last-change 
-                      (= (:type last-change) (:type change))
-                      (not= (:type change) :unchanged))
-                ;; Merge with previous change of same type
-                (conj (pop grouped)
-                      (-> last-change
-                          (update :words into (:words change))
-                          (update :text #(str % (:text change)))))
-                ;; Add as new change
-                (conj grouped change))))
-          []
-          changes))
+  (group-document-changes changes))
 
 (defn generate-word-diff
   "Generate word-level diff between original and improved text"
   [original-text improved-text]
-  (let [words1 (tokenize-words-with-spaces original-text)
-        words2 (tokenize-words-with-spaces improved-text)]
-    (generate-generic-diff words1 words2 "")))
+  (let [;; First do a clean word comparison without spaces
+        clean-words1 (tokenize-words original-text)
+        clean-words2 (tokenize-words improved-text)
+        word-changes (generate-generic-diff clean-words1 clean-words2 " ")
+        
+        ;; Then reconstruct with original spacing by mapping back to space-preserved tokens
+        spaced-words1 (tokenize-words-with-spaces original-text)
+        spaced-words2 (tokenize-words-with-spaces improved-text)]
+    
+    ;; For now, let's use the space-preserved approach but see if grouping helps
+    (generate-generic-diff spaced-words1 spaced-words2 "")))
 
 (defn generate-sentence-diff
   "Generate sentence-level diff between original and improved text"
@@ -177,9 +247,14 @@
 (defn diff-texts
   "Generate grouped word-level diff between texts"
   [original-text improved-text]
-  (->> (generate-word-diff original-text improved-text)
-       group-consecutive-changes
-       (remove #(and (= (:type %) :unchanged) (empty? (:words %))))))
+  (let [raw-changes (generate-word-diff original-text improved-text)
+        grouped-changes (group-consecutive-changes raw-changes)]
+    ;; Debug logging
+    (when js/goog.DEBUG
+      (js/console.log "Raw word changes:" (clj->js raw-changes))
+      (js/console.log "Grouped word changes:" (clj->js grouped-changes)))
+    (->> grouped-changes
+         (remove #(and (= (:type %) :unchanged) (empty? (:words %)))))))
 
 (defn diff-texts-by-sentences
   "Generate grouped sentence-level diff between texts"
