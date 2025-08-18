@@ -79,7 +79,7 @@
                     part2 (str/trim (second parts))]
                 (when (and (> (count (str/split part1 #"\s+")) 5)
                           (> (count (str/split part2 #"\s+")) 5))
-                  (swap! split-suggestions conj
+                  (swap! split-suggestions clojure.core/conj
                          {:split-at conj
                           :part1 (str part1 ".")
                           :part2 (str (str/capitalize (first part2)) 

@@ -1,0 +1,19 @@
+{
+  "name": "digdir-klarsprak-frontend",
+  "version": "1.0.0",
+  "description": "ClojureScript frontend for Digdir Plain Language analysis using Replicant",
+  "scripts": {
+    "dev": "shadow-cljs watch app",
+    "build": "shadow-cljs release app",
+    "server": "shadow-cljs server",
+    "clean": "shadow-cljs clean",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "shadow-cljs": "^2.28.10"
+  },
+  "keywords": ["clojurescript", "replicant", "plain-language", "digdir"],
+  "author": "Digdir",
+  "license": "MIT"
+}

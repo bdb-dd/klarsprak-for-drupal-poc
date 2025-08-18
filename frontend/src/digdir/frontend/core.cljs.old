@@ -1,0 +1,174 @@
+(ns digdir.frontend.core
+  "Main application entry point using Replicant"
+  (:require [replicant.dom :as replicant]
+            [digdir.frontend.state :as state]
+            [digdir.frontend.actions :as actions]
+            [digdir.frontend.components :as components]))
+
+;; ================================================================================
+;; Replicant Event Handler
+;; ================================================================================
+
+(defn handle-dom-event
+  "Central DOM event handler following Replicant philosophy"
+  [replicant-data actions]
+  ;; Handle multiple actions per event
+  (doseq [[action-type & args] actions]
+    (case action-type
+      :action/update-text
+      (let [text (if (= (first args) :event/target.value)
+                   (-> replicant-data :r/dom-event .-target .-value)
+                   (first args))]
+        (actions/update-text! text))
+      
+      :action/analyze-text
+      (actions/analyze-text!)
+      
+      :action/clear-text
+      (actions/update-text! "")
+      
+      :action/update-analysis-type
+      (let [value (if (= (first args) :event/target.value)
+                    (-> replicant-data :r/dom-event .-target .-value)
+                    (first args))]
+        (actions/update-analysis-type! value))
+      
+      :action/update-target-audience
+      (let [value (if (= (first args) :event/target.value)
+                    (-> replicant-data :r/dom-event .-target .-value)
+                    (first args))]
+        (actions/update-target-audience! value))
+      
+      :action/toggle-llm
+      (actions/toggle-llm!)
+      
+      :action/toggle-preserve-formality
+      (actions/toggle-preserve-formality!)
+      
+      :action/clear-analysis
+      (actions/clear-analysis!)
+      
+      :action/apply-suggestion
+      (let [suggestion-id (first args)]
+        (when-let [suggestion (->> (state/get-in-state [:suggestions :current])
+                                  (filter #(= (:id %) suggestion-id))
+                                  first)]
+          (actions/apply-suggestion! suggestion)))
+      
+      :action/dismiss-suggestion
+      (let [suggestion-id (first args)]
+        (actions/dismiss-suggestion! suggestion-id))
+      
+      ;; Default: log unhandled actions
+      (js/console.warn "Unhandled action:" action-type args))))
+
+;; ================================================================================
+;; Render Function
+;; ================================================================================
+
+(defn render!
+  "Render the application using Replicant"
+  []
+  (let [current-state (state/get-state)]
+    (r/render js/document.body
+                      [components/app current-state])))
+
+;; ================================================================================
+;; State Change Handler
+;; ================================================================================
+
+(defn on-state-change
+  "Re-render when state changes"
+  [_key _atom _old-state new-state]
+  (render!))
+
+;; ================================================================================
+;; Application Lifecycle
+;; ================================================================================
+
+(defn start!
+  "Start the application"
+  []
+  (js/console.log "Starting Klarspråk frontend...")
+  
+  ;; Set up Replicant DOM event handler
+  (r/set-dispatch! handle-dom-event)
+  
+  ;; Watch state changes and re-render
+  (add-watch state/app-state :renderer on-state-change)
+  
+  ;; Initial render
+  (render!)
+  
+  ;; Health check
+  (js/setTimeout
+   (fn []
+     (js/console.log "Frontend initialized successfully")
+     (js/console.log "Current state:" (clj->js (state/get-state))))
+   100))
+
+(defn stop!
+  "Stop the application"
+  []
+  (js/console.log "Stopping Klarspråk frontend...")
+  (remove-watch state/app-state :renderer))
+
+(defn ^:export init!
+  "Initialize the application (called from index.html)"
+  []
+  (start!)
+  
+  ;; Development helpers
+  (when ^boolean goog.DEBUG
+    (js/console.log "Development mode active")
+    
+    ;; Expose useful functions to global scope for debugging
+    (set! js/window.appState state/app-state)
+    (set! js/window.dispatch actions/dispatch!)
+    (set! js/window.render render!)
+    
+    ;; Hot reload support
+    (defn ^:dev/before-load before-reload []
+      (stop!))
+    
+    (defn ^:dev/after-load after-reload []
+      (start!))))
+
+;; ================================================================================
+;; Error Boundary
+;; ================================================================================
+
+(defn handle-error
+  "Global error handler"
+  [error]
+  (js/console.error "Application error:" error)
+  (actions/set-error! (str "Uventet feil: " (.-message error))))
+
+;; Set up global error handling
+(set! js/window.onerror
+      (fn [msg url line col error]
+        (handle-error error)
+        false))
+
+(set! js/window.addEventListener
+      "unhandledrejection"
+      (fn [event]
+        (handle-error (.-reason event))))
+
+;; ================================================================================
+;; Performance Monitoring
+;; ================================================================================
+
+(when ^boolean goog.DEBUG
+  (defn log-performance []
+    (when (and js/performance js/performance.now)
+      (let [entries (js/performance.getEntriesByType "navigation")]
+        (when (pos? (.-length entries))
+          (let [entry (aget entries 0)]
+            (js/console.log "Performance metrics:"
+                           (clj->js {:dom-content-loaded (- (.-domContentLoadedEventEnd entry)
+                                                           (.-navigationStart entry))
+                                    :load-complete (- (.-loadEventEnd entry)
+                                                     (.-navigationStart entry))})))))))
+  
+  (js/addEventListener "load" log-performance))

@@ -191,8 +191,7 @@
                                 (count (:issues understandability))
                                 (count (:issues usability))
                                 (count (:issues target-adaptation)))
-               :critical-issues (filter #(or (< (:score findability) 50)
-                                            (< (:score understandability) 50))
+               :critical-issues (filter #(< (:score %) 50)
                                        [findability understandability])
                :recommendation (case compliance-level
                                 :excellent "Text meets ISO 24495-1 standards excellently"

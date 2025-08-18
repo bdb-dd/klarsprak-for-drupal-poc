@@ -19,6 +19,10 @@ backend/.lein-repl-history
 backend/*.jar
 backend/logs/
 
+# Frontend - Clojure
+.shadow-cljs/
+node_modules/
+
 # Drupal
 drupal/modules/custom/plain_language.tar.gz
 drupal/sites/*/settings.local.php
@@ -53,3 +57,4 @@ coverage/
 .cache/
 *.cache
 redis-data/
+cljs-runtime/

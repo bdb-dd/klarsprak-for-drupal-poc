@@ -28,11 +28,8 @@
             :llm_enabled true
             :modules_loaded 24}})
   
-  ;; Mount API routes
-  (compojure.core/context "/api/v1" [] api/api-routes)
-  
-  ;; Mount v2 API routes (same routes, different versioning for compatibility)
-  (compojure.core/context "/api/v2" [] api/api-routes)
+  ;; Mount API routes (routes already include their full paths)
+  api/api-routes
   
   ;; 404 handler
   (route/not-found
@@ -45,7 +42,8 @@
       wrap-json-response
       (wrap-cors :access-control-allow-origin [#".*"]
                  :access-control-allow-methods [:get :post :put :delete :options]
-                 :access-control-allow-headers ["Content-Type" "Authorization"])
+                 :access-control-allow-headers ["Content-Type" "Authorization"]
+                 :access-control-allow-credentials true)
       middleware/wrap-error-handling
       middleware/wrap-request-logging
       (wrap-defaults (-> api-defaults
