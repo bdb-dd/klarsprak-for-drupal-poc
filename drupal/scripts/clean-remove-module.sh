@@ -16,10 +16,11 @@ REMOTE_PATH="/home/u274214963/domains/drupal-test.digdir.cloud/public_html"
 LOCAL_MODULE_PATH="../modules/custom/plain_language"
 SSH_CMD="ssh -p $REMOTE_PORT"
 
-echo "⚠️  WARNING: This will completely remove the Plain Language module!"
+echo "⚠️  WARNING: This will completely remove the Plain Language module from REMOTE server!"
 echo "This includes:"
-echo "  - All module files (local and remote)"
+echo "  - All module files from remote server (local source preserved)"
 echo "  - Database configuration"
+echo "  - Text format button configurations"
 echo "  - Cache entries"
 echo ""
 read -p "Are you sure you want to continue? (yes/no): " confirm

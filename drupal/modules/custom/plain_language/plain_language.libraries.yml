@@ -1,14 +1,17 @@
 ckeditor5_plugin:
   version: 1.x
   js:
-    js/ckeditor5_plugins/plainlanguage/src/index.js: { minified: false }
+    js/ckeditor5_plugins/plainlanguage/src/plainlanguageplugin.js: 
+      attributes: 
+        defer: false
+      preprocess: false
   css:
     theme:
-      css/plain-language-enhanced.css: {}
+      css/plain-language-sidebar.css: {}
   dependencies:
+    - core/ckeditor5
     - core/drupal
     - core/drupalSettings
-    - ckeditor5/internal.drupal.ckeditor5
 
 admin:
   version: 1.x

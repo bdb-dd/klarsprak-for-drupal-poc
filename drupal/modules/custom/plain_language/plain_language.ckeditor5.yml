@@ -5,10 +5,7 @@ plain_language_plainlanguage:
   drupal:
     label: "Plain Language Analysis"
     library: plain_language/ckeditor5_plugin
-    admin_library: ckeditor5/internal.admin
     toolbar_items:
       plainLanguage:
         label: "Plain Language"
-    elements:
-      - <span class="plain-language-highlight">
-      - <span class="plain-language-suggestion">
+    elements: false
