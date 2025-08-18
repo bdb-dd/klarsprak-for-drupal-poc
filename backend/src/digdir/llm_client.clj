@@ -78,49 +78,49 @@
 
 (defrecord OpenAIClient [api-key]
   LLMProvider
-  
+
   (generate-suggestion [this prompt context]
     (let [cache-k (cache-key :openai prompt context)]
       (or (get-cached cache-k)
-          (let [system-prompt "Du er en ekspert på klarspråk og norsk språk. \
-                              Gi konkrete, praktiske forslag for å forbedre teksten. \
+          (let [system-prompt "Du er en ekspert på klarspråk og norsk språk. 
+                              Gi konkrete, praktiske forslag for å forbedre teksten. 
                               Svar alltid på norsk."
                 user-prompt (str "Kontekst: " context "\n\n" prompt)
                 request-body {:model (get-in config [:openai :model])
-                             :messages [{:role "system" :content system-prompt}
-                                       {:role "user" :content user-prompt}]
-                             :max_tokens (get-in config [:openai :max-tokens])
-                             :temperature (get-in config [:openai :temperature])}
+                              :messages [{:role "system" :content system-prompt}
+                                         {:role "user" :content user-prompt}]
+                              :max_tokens (get-in config [:openai :max-tokens])
+                              :temperature (get-in config [:openai :temperature])}
                 response (http/post (get-in config [:openai :api-url])
-                                  {:headers {"Authorization" (str "Bearer " api-key)
-                                           "Content-Type" "application/json"}
-                                   :body (json/generate-string request-body)
-                                   :throw-exceptions false})]
+                                    {:headers {"Authorization" (str "Bearer " api-key)
+                                               "Content-Type" "application/json"}
+                                     :body (json/generate-string request-body)
+                                     :throw-exceptions false})]
             (if (= 200 (:status response))
               (let [result (-> response
-                              :body
-                              json/parse-string
-                              (get-in ["choices" 0 "message" "content"]))]
+                               :body
+                               json/parse-string
+                               (get-in ["choices" 0 "message" "content"]))]
                 (cache-response cache-k result)
                 result)
               (do
                 (log/error "OpenAI API error:" (:status response) (:body response))
                 nil))))))
-  
+
   (rewrite-text [this text target-audience]
-    (let [prompt (str "Skriv om følgende tekst for målgruppen '" target-audience 
-                     "':\n\n" text)]
+    (let [prompt (str "Skriv om følgende tekst for målgruppen '" target-audience
+                      "':\n\n" text)]
       (generate-suggestion this prompt "Fokuser på klarspråk og tilpasning til målgruppen.")))
-  
+
   (explain-concept [this concept reading-level]
-    (let [prompt (str "Forklar konseptet '" concept 
-                     "' på en enkel måte for lesenivå: " reading-level)]
+    (let [prompt (str "Forklar konseptet '" concept
+                      "' på en enkel måte for lesenivå: " reading-level)]
       (generate-suggestion this prompt "Bruk enkle ord og korte setninger.")))
-  
+
   (improve-clarity [this text issues]
     (let [issues-str (str/join "\n- " (map :description issues))
-          prompt (str "Forbedre følgende tekst basert på disse problemene:\n- " 
-                     issues-str "\n\nTekst:\n" text)]
+          prompt (str "Forbedre følgende tekst basert på disse problemene:\n- "
+                      issues-str "\n\nTekst:\n" text)]
       (generate-suggestion this prompt "Fokuser på å løse de identifiserte problemene."))))
 
 ;; ================================================================================
@@ -133,8 +133,8 @@
   (generate-suggestion [this prompt context]
     (let [cache-k (cache-key :anthropic prompt context)]
       (or (get-cached cache-k)
-          (let [system-prompt "Du er en ekspert på klarspråk og norsk språk. \
-                              Gi konkrete, praktiske forslag for å forbedre teksten. \
+          (let [system-prompt "Du er en ekspert på klarspråk og norsk språk. 
+                              Gi konkrete, praktiske forslag for å forbedre teksten. 
                               Svar alltid på norsk."
                 request-body {:model (get-in config [:anthropic :model])
                              :system system-prompt
@@ -171,8 +171,8 @@
   
   (improve-clarity [this text issues]
     (let [issues-str (str/join "\n- " (map :description issues))
-          prompt (str "Forbedre følgende tekst basert på disse problemene:\n- " 
-                     issues-str "\n\nTekst:\n" text)]
+          prompt (str "Forbedre følgende tekst basert på disse problemene:\n- "
+                      issues-str "\n\nTekst:\n" text)]
       (generate-suggestion this prompt "Fokuser på å løse de identifiserte problemene."))))
 
 ;; ================================================================================
@@ -335,9 +335,9 @@
   [text provider]
   (let [tokens (/ (count text) 4)  ; Rough estimate
         cost-per-1k-tokens (case provider
-                           :openai 0.03  ; GPT-4 estimate
-                           :anthropic 0.025  ; Claude estimate
-                           0.03)]
+                             :openai 0.03  ; GPT-4 estimate
+                             :anthropic 0.025  ; Claude estimate
+                             0.03)]
     {:estimated-tokens tokens
      :estimated-cost (* (/ tokens 1000) cost-per-1k-tokens)
      :currency "USD"}))

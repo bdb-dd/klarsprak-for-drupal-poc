@@ -3,15 +3,45 @@ version: '3.8'
 services:
   text-quality-backend:
     build: .
+    container_name: plain-language-backend
     ports:
-      - "8080:8080"
+      - "8081:8081"
     environment:
-      - PORT=8080
+      - PORT=8081
       - PRODUCTION=false
+      # Add your API keys here or use .env file
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    volumes:
+      # Mount source code for development hot-reload
+      - ./src:/app/src:ro
+      - ./resources:/app/resources:ro
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/v2/health"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
     restart: unless-stopped
+    networks:
+      - plain-language-network
+
+  # Optional: Add Redis for enhanced caching
+  redis:
+    image: redis:7-alpine
+    container_name: plain-language-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - plain-language-network
+    restart: unless-stopped
+
+networks:
+  plain-language-network:
+    driver: bridge
+
+volumes:
+  redis-data:

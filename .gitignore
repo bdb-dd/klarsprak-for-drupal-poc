@@ -1,2 +1,55 @@
-.clj-kondo/.cache/
-.lsp/.cache/
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# API Keys
+*api-key*
+*api_key*
+*.key
+*.pem
+
+# Backend - Clojure
+backend/target/
+backend/.cpcache/
+backend/.nrepl-port
+backend/.lein-repl-history
+.clj-kondo/
+.lsp/
+backend/*.jar
+backend/logs/
+
+# Drupal
+drupal/modules/custom/plain_language.tar.gz
+drupal/sites/*/settings.local.php
+drupal/sites/*/files/
+drupal/sites/*/private/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Deployment
+deploy-*.log
+*.backup
+
+# Testing
+test-results/
+coverage/
+*.test
+
+# Cache
+.cache/
+*.cache
+redis-data/

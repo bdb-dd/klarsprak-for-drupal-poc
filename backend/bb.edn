@@ -1,0 +1,261 @@
+{:tasks
+ {:requires ([babashka.process :as p]
+             [clojure.string :as str])
+  
+  ;; Kill any running backend processes
+  kill-backend
+  {:doc "Kill any running instances of the backend service"
+   :task (do
+           (println "🔍 Looking for running backend processes...")
+           (let [;; Find processes on port 8081
+                 lsof-result (p/shell {:out :string :err :string :continue true}
+                                      "lsof -ti :8081")
+                 pids (when (zero? (:exit lsof-result))
+                        (str/split-lines (:out lsof-result)))]
+             (if (empty? pids)
+               (println "✅ No backend processes found on port 8081")
+               (do
+                 (println (str "⚠️  Found " (count pids) " process(es) on port 8081"))
+                 (doseq [pid pids]
+                   (println (str "   Killing PID: " pid))
+                   (p/shell {:continue true} (str "kill -9 " pid)))
+                 (println "✅ All backend processes killed")))
+             
+             ;; Also look for clojure processes with our backend
+             (println "\n🔍 Looking for Clojure backend processes...")
+             (let [ps-result (p/shell {:out :string :continue true}
+                                     "sh" "-c" "ps aux | grep 'clojure.*digdir' | grep -v grep")
+                   processes (when (zero? (:exit ps-result))
+                              (str/split-lines (:out ps-result)))]
+               (if (empty? processes)
+                 (println "✅ No Clojure backend processes found")
+                 (do
+                   (println (str "⚠️  Found " (count processes) " Clojure process(es)"))
+                   (doseq [process processes]
+                     (let [parts (str/split process (re-pattern "\\s+"))
+                           pid (second parts)]
+                       (println (str "   Killing PID: " pid))
+                       (p/shell {:continue true} (str "kill -9 " pid))))
+                   (println "✅ All Clojure backend processes killed"))))))}
+  
+  ;; Start the backend service
+  start-backend
+  {:doc "Start the backend service on port 8081"
+   :task (do
+           (println "🚀 Starting backend on port 8081...")
+           (p/shell "PORT=8081 clojure -M:run"))}
+  
+  ;; Start backend in development mode
+  dev
+  {:doc "Start backend in development mode with auto-reload"
+   :task (do
+           (println "🚀 Starting backend in dev mode on port 8081...")
+           (p/shell "PORT=8081 clojure -M:dev"))}
+  
+  ;; Check backend status
+  status
+  {:doc "Check if backend is running and responding"
+   :task (do
+           (println "🔍 Checking backend status...")
+           (let [result (p/shell {:out :string :err :string :continue true}
+                                "curl -s http://localhost:8081/health")]
+             (if (zero? (:exit result))
+               (do
+                 (println "✅ Backend is running")
+                 (println "Response:" (:out result)))
+               (println "❌ Backend is not responding"))))}
+  
+  ;; Test the backend
+  test
+  {:doc "Run backend tests"
+   :task (do
+           (println "🧪 Running tests...")
+           (p/shell "clojure -M:test"))}
+  
+  ;; Clean and restart
+  restart
+  {:doc "Kill existing backend and start fresh"
+   :depends [kill-backend]
+   :task (do
+           (println "\n🔄 Restarting backend...")
+           (Thread/sleep 1000)
+           (run 'start-backend))}
+  
+  ;; Docker tasks
+  docker-up
+  {:doc "Start backend with Docker Compose"
+   :task (p/shell "docker-compose up -d")}
+  
+  docker-down
+  {:doc "Stop Docker Compose services"
+   :task (p/shell "docker-compose down")}
+  
+  docker-logs
+  {:doc "Show Docker Compose logs"
+   :task (p/shell "docker-compose logs -f")}
+  
+  ;; Build tasks
+  build
+  {:doc "Build the backend JAR"
+   :task (p/shell "clojure -T:build uber")}
+  
+  ;; Full cleanup
+  clean
+  {:doc "Clean all build artifacts and kill processes"
+   :depends [kill-backend]
+   :task (do
+           (println "🧹 Cleaning build artifacts...")
+           (p/shell {:continue true} "rm -rf target")
+           (p/shell {:continue true} "rm -rf .cpcache")
+           (println "✅ Cleanup complete"))}
+  
+  ;; Drupal module tasks
+  drupal-uninstall
+  {:doc "Completely remove Plain Language module from Drupal installation"
+   :task (do
+           (println "\n🗑️  Drupal Module Uninstall Script")
+           (println "=====================================")
+           (println)
+           (println "This will completely remove the Plain Language module from your Drupal installation.")
+           (println)
+           (print "Enter Drupal root path (e.g., /home/u274214963/domains/drupal-test.digdir.cloud/public_html): ")
+           (flush)
+           (let [drupal-root (read-line)]
+             (if (empty? drupal-root)
+               (println "❌ No path provided. Exiting.")
+               (do
+                 (println (str "\n📍 Drupal root: " drupal-root))
+                 (print "Enter SSH connection string (e.g., user@host -p 65002) or press Enter for local: ")
+                 (flush)
+                 (let [ssh-conn (read-line)
+                       is-remote (not (empty? ssh-conn))
+                       exec-cmd (fn [cmd]
+                                 (if is-remote
+                                   (p/shell {:continue true :out :string} 
+                                           "ssh" ssh-conn cmd)
+                                   (p/shell {:continue true :out :string} 
+                                           "sh" "-c" cmd)))]
+                   
+                   ;; 1. Disable module with Drush
+                   (println "\n1️⃣  Disabling module with Drush...")
+                   (let [result (exec-cmd (str "cd " drupal-root " && ./vendor/bin/drush pm:uninstall plain_language -y 2>&1"))]
+                     (if (zero? (:exit result))
+                       (println "   ✅ Module disabled")
+                       (println "   ⚠️  Module may not be enabled or Drush failed")))
+                   
+                   ;; 2. Remove module directories
+                   (println "\n2️⃣  Removing module files...")
+                   (let [paths ["modules/custom/plain_language"
+                               "modules/contrib/plain_language"
+                               "modules/plain_language"
+                               "sites/default/modules/custom/plain_language"
+                               "sites/default/modules/plain_language"
+                               "sites/all/modules/custom/plain_language"
+                               "sites/all/modules/plain_language"
+                               "web/modules/custom/plain_language"
+                               "web/modules/contrib/plain_language"]]
+                     (doseq [path paths]
+                       (let [full-path (str drupal-root "/" path)
+                             result (exec-cmd (str "if [ -d '" full-path "' ]; then rm -rf '" full-path "' && echo 'removed'; fi"))]
+                         (when (and (zero? (:exit result)) 
+                                   (str/includes? (:out result) "removed"))
+                           (println (str "   ✅ Removed: " path))))))
+                   
+                   ;; 3. Clear compiled files
+                   (println "\n3️⃣  Clearing compiled JS/CSS files...")
+                   (exec-cmd (str "rm -rf " drupal-root "/sites/default/files/js/* 2>/dev/null"))
+                   (exec-cmd (str "rm -rf " drupal-root "/sites/default/files/css/* 2>/dev/null"))
+                   (println "   ✅ Compiled files cleared")
+                   
+                   ;; 4. Clear Drupal cache
+                   (println "\n4️⃣  Clearing Drupal cache...")
+                   (let [result (exec-cmd (str "cd " drupal-root " && ./vendor/bin/drush cr 2>&1"))]
+                     (if (zero? (:exit result))
+                       (println "   ✅ Cache cleared")
+                       (println "   ⚠️  Could not clear cache with Drush")))
+                   
+                   ;; 5. Remove database entries
+                   (println "\n5️⃣  Cleaning database entries...")
+                   (exec-cmd (str "cd " drupal-root " && ./vendor/bin/drush sql:query \"DELETE FROM config WHERE name LIKE 'plain_language%'\" 2>/dev/null"))
+                   (exec-cmd (str "cd " drupal-root " && ./vendor/bin/drush sql:query \"DELETE FROM key_value WHERE name LIKE '%plain_language%'\" 2>/dev/null"))
+                   (println "   ✅ Database entries cleaned")
+                   
+                   (println "\n=====================================")
+                   (println "✅ Module completely removed!")
+                   (println)
+                   (println "The Plain Language module has been completely uninstalled.")
+                   (println "You can now perform a fresh installation.")
+                   (println)
+                   (println "To reinstall, run:")
+                   (println (str "  ./deploy-script.sh " drupal-root " http://localhost:8081/api/v2")))))))}
+  
+  drupal-verify
+  {:doc "Verify Plain Language module installation status"
+   :task (do
+           (println "\n🔍 Drupal Module Verification")
+           (println "=====================================")
+           (print "Enter Drupal root path: ")
+           (flush)
+           (let [drupal-root (read-line)]
+             (if (empty? drupal-root)
+               (println "❌ No path provided. Exiting.")
+               (do
+                 (println (str "\n📍 Checking: " drupal-root))
+                 
+                 ;; Check for module in various locations
+                 (println "\n📂 Module locations:")
+                 (let [paths ["modules/custom/plain_language"
+                             "modules/contrib/plain_language"
+                             "sites/default/modules/custom/plain_language"
+                             "web/modules/custom/plain_language"]]
+                   (doseq [path paths]
+                     (let [full-path (str drupal-root "/" path)
+                           exists (p/shell {:continue true :out :string}
+                                          "sh" "-c" 
+                                          (str "[ -d '" full-path "' ] && echo 'yes' || echo 'no'"))]
+                       (if (= (str/trim (:out exists)) "yes")
+                         (println (str "   ✅ Found at: " path))
+                         (println (str "   ❌ Not at: " path))))))
+                 
+                 ;; Check with Drush
+                 (println "\n📋 Module status:")
+                 (let [result (p/shell {:continue true :out :string}
+                                      "sh" "-c"
+                                      (str "cd " drupal-root " && ./vendor/bin/drush pm:list --filter=plain_language 2>/dev/null"))]
+                   (if (str/includes? (:out result) "plain_language")
+                     (do
+                       (println "   ✅ Module is installed")
+                       (if (str/includes? (:out result) "Enabled")
+                         (println "   ✅ Module is enabled")
+                         (println "   ⚠️  Module is disabled")))
+                     (println "   ❌ Module is not installed")))
+                 
+                 (println "\n=====================================")
+                 (println "Use 'bb drupal-uninstall' to remove the module completely.")
+                 (println "Use './deploy-script.sh' to install/update the module.")))))}
+  
+  ;; Help task  
+  tasks
+  {:override-builtin true
+   :doc "Show available tasks"
+   :task (do
+           (println "\n📋 Available tasks:")
+           (println "==================")
+           (println "  bb kill-backend  - Kill any running backend processes")
+           (println "  bb start-backend - Start the backend on port 8081")
+           (println "  bb dev          - Start in development mode")
+           (println "  bb status       - Check backend status")
+           (println "  bb test         - Run tests")
+           (println "  bb restart      - Kill and restart backend")
+           (println "  bb docker-up    - Start with Docker Compose")
+           (println "  bb docker-down  - Stop Docker Compose")
+           (println "  bb docker-logs  - Show Docker logs")
+           (println "  bb build        - Build JAR file")
+           (println "  bb clean        - Clean artifacts and kill processes")
+           (println)
+           (println "📦 Drupal Module Tasks:")
+           (println "  bb drupal-uninstall - Completely remove module from Drupal")
+           (println "  bb drupal-verify    - Check module installation status")
+           (println)
+           (println "  bb tasks        - Show this help message")
+           (println))}}}

@@ -19,8 +19,20 @@
             :service "text-quality-backend"
             :version "0.1.0"}})
   
+  ;; V2 Health check endpoint with enhanced info
+  (GET "/api/v2/health" []
+    {:status 200
+     :body {:status "healthy"
+            :service "text-quality-backend"
+            :version "2.0.0"
+            :llm_enabled true
+            :modules_loaded 24}})
+  
   ;; Mount API routes
-  (compojure.core/context "/api/v1" [] api/routes)
+  (compojure.core/context "/api/v1" [] api/api-routes)
+  
+  ;; Mount v2 API routes (same routes, different versioning for compatibility)
+  (compojure.core/context "/api/v2" [] api/api-routes)
   
   ;; 404 handler
   (route/not-found

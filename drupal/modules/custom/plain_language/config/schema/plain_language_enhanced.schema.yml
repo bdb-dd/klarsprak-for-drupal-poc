@@ -1,0 +1,220 @@
+# Enhanced configuration schema for Plain Language module
+plain_language.settings:
+  type: config_object
+  label: 'Plain Language settings'
+  mapping:
+    # Basic settings
+    enabled:
+      type: boolean
+      label: 'Enable plain language analysis'
+    real_time_analysis:
+      type: boolean
+      label: 'Enable real-time analysis in editor'
+    
+    # Backend API settings
+    api_endpoint:
+      type: string
+      label: 'Backend API endpoint URL'
+    api_timeout:
+      type: integer
+      label: 'API timeout in seconds'
+    api_key:
+      type: string
+      label: 'API authentication key'
+    
+    # Analysis thresholds
+    thresholds:
+      type: mapping
+      label: 'Analysis thresholds'
+      mapping:
+        max_sentence_length:
+          type: integer
+          label: 'Maximum sentence length (words)'
+        max_word_length:
+          type: integer
+          label: 'Maximum word length (characters)'
+        target_lix_score:
+          type: integer
+          label: 'Target LIX readability score'
+        min_iso_score:
+          type: integer
+          label: 'Minimum ISO 24495-1 compliance score'
+    
+    # LLM module settings
+    llm_modules:
+      type: mapping
+      label: 'LLM improvement modules'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Enable LLM improvements'
+        strategy:
+          type: string
+          label: 'Default improvement strategy'
+        
+        # Understanding modules
+        understand:
+          type: mapping
+          label: 'Understanding improvement modules'
+          mapping:
+            sentence_simplification:
+              type: boolean
+              label: 'Sentence simplification'
+            technical_term_explanation:
+              type: boolean
+              label: 'Technical term explanation'
+            concept_clarification:
+              type: boolean
+              label: 'Concept clarification'
+            context_addition:
+              type: boolean
+              label: 'Context addition'
+            readability_optimization:
+              type: boolean
+              label: 'Readability optimization'
+        
+        # Use/Action modules
+        use:
+          type: mapping
+          label: 'Actionability improvement modules'
+          mapping:
+            instruction_clarification:
+              type: boolean
+              label: 'Instruction clarification'
+            process_visualization:
+              type: boolean
+              label: 'Process visualization'
+            cta_enhancement:
+              type: boolean
+              label: 'Call-to-action enhancement'
+            form_assistance:
+              type: boolean
+              label: 'Form filling assistance'
+            contact_optimizer:
+              type: boolean
+              label: 'Contact information optimizer'
+            action_planning:
+              type: boolean
+              label: 'Action planning'
+        
+        # Target adaptation modules
+        target:
+          type: mapping
+          label: 'Audience adaptation modules'
+          mapping:
+            youth_adaptation:
+              type: boolean
+              label: 'Youth adaptation (13-18)'
+            senior_adaptation:
+              type: boolean
+              label: 'Senior adaptation (65+)'
+            new_speakers_adaptation:
+              type: boolean
+              label: 'New Norwegian speakers'
+            professional_adaptation:
+              type: boolean
+              label: 'Professional audience'
+            parent_adaptation:
+              type: boolean
+              label: 'Parent/guardian adaptation'
+        
+        # Cross-cutting modules
+        cross_cutting:
+          type: mapping
+          label: 'Cross-cutting improvement modules'
+          mapping:
+            bureaucratic_converter:
+              type: boolean
+              label: 'Bureaucratic to plain language'
+            passive_to_active:
+              type: boolean
+              label: 'Passive to active voice'
+            gender_neutral:
+              type: boolean
+              label: 'Gender-neutral language'
+            cultural_sensitivity:
+              type: boolean
+              label: 'Cultural sensitivity'
+            legal_compliance:
+              type: boolean
+              label: 'Legal text simplification'
+            summarization:
+              type: boolean
+              label: 'Document summarization'
+    
+    # UI customization
+    ui_settings:
+      type: mapping
+      label: 'User interface settings'
+      mapping:
+        show_sidebar:
+          type: boolean
+          label: 'Show analysis sidebar in editor'
+        show_inline_suggestions:
+          type: boolean
+          label: 'Show inline suggestions'
+        show_readability_gauge:
+          type: boolean
+          label: 'Show readability gauge'
+        show_iso_compliance:
+          type: boolean
+          label: 'Show ISO compliance score'
+        highlight_issues:
+          type: boolean
+          label: 'Highlight issues in text'
+        
+        # Colors and styling
+        colors:
+          type: mapping
+          label: 'UI colors'
+          mapping:
+            error:
+              type: string
+              label: 'Error highlight color'
+            warning:
+              type: string
+              label: 'Warning highlight color'
+            success:
+              type: string
+              label: 'Success highlight color'
+    
+    # Target audience defaults
+    default_audience:
+      type: string
+      label: 'Default target audience'
+    
+    # Caching settings
+    cache:
+      type: mapping
+      label: 'Cache settings'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Enable response caching'
+        ttl:
+          type: integer
+          label: 'Cache TTL in seconds'
+        max_size:
+          type: integer
+          label: 'Maximum cache size (MB)'
+    
+    # Advanced features
+    features:
+      type: mapping
+      label: 'Advanced features'
+      mapping:
+        batch_processing:
+          type: boolean
+          label: 'Enable batch document processing'
+        progressive_improvement:
+          type: boolean
+          label: 'Enable progressive improvement'
+        auto_improve:
+          type: boolean
+          label: 'Auto-improve on save'
+        export_reports:
+          type: boolean
+          label: 'Enable report export'
+        compare_versions:
+          type: boolean
+          label: 'Enable version comparison'

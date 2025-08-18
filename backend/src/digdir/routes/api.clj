@@ -1,5 +1,6 @@
 (ns digdir.routes.api
-  (:require [compojure.core :refer [defroutes GET POST routes]]
+  (:require [compojure.core :refer [defroutes GET POST]]
+            [compojure.core :as compojure]
             [digdir.text-quality :as text-quality]
             [digdir.routes.enhanced-api :as enhanced]
             [digdir.routes.llm-api :as llm-api]
@@ -76,7 +77,7 @@
      :body text-quality/plain-language-rules}))
 
 ;; Combine all routes
-(def routes
-  (routes basic-routes
-          enhanced/enhanced-routes
-          llm-api/llm-routes))
+(def api-routes
+  (compojure/routes basic-routes
+                    enhanced/enhanced-routes
+                    llm-api/llm-routes))

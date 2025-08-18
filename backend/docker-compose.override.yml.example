@@ -1,0 +1,25 @@
+# Docker Compose Override Example for Local Development
+# Copy this file to docker-compose.override.yml and customize as needed
+# This file is git-ignored and allows local customization without affecting the main config
+
+version: '3.8'
+
+services:
+  text-quality-backend:
+    # Override port if you need a different one locally
+    ports:
+      - "8082:8082"
+    environment:
+      - PORT=8082
+      # Add your local development API keys here
+      # - OPENAI_API_KEY=sk-...
+      # - ANTHROPIC_API_KEY=sk-ant-...
+      
+    # Enable hot reload for development
+    volumes:
+      - ./src:/app/src:ro
+      - ./resources:/app/resources:ro
+      - ./test:/app/test:ro
+    
+    # Uncomment to use a different command for development
+    # command: clojure -M:dev

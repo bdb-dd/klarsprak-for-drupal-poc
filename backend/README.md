@@ -79,7 +79,9 @@ docker build -t text-quality-backend .
 ### Run with Docker Compose
 
 ```bash
+# Runs on port 8081 to avoid conflicts with other services
 docker-compose up
+# Service will be available at http://localhost:8081
 ```
 
 ## Deployment to Azure Container Apps

@@ -1,0 +1,52 @@
+<?php
+
+/**
+ * @file
+ * Main module file for Plain Language module.
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+
+/**
+ * Implements hook_help().
+ */
+function plain_language_help($route_name, RouteMatchInterface $route_match) {
+  switch ($route_name) {
+    case 'help.page.plain_language':
+      $output = '';
+      $output .= '<h3>' . t('About') . '</h3>';
+      $output .= '<p>' . t('The Plain Language module provides text analysis and improvement tools based on ISO 24495-1 standards and Norwegian Klarspråk principles.') . '</p>';
+      $output .= '<h3>' . t('Uses') . '</h3>';
+      $output .= '<dl>';
+      $output .= '<dt>' . t('Text Analysis') . '</dt>';
+      $output .= '<dd>' . t('Analyze text for readability, clarity, and compliance with plain language standards.') . '</dd>';
+      $output .= '<dt>' . t('AI-Powered Improvements') . '</dt>';
+      $output .= '<dd>' . t('Get intelligent suggestions to improve your text using 24 specialized LLM modules.') . '</dd>';
+      $output .= '<dt>' . t('CKEditor Integration') . '</dt>';
+      $output .= '<dd>' . t('Use the Plain Language button in CKEditor to analyze and improve content while editing.') . '</dd>';
+      $output .= '</dl>';
+      return $output;
+
+    case 'plain_language.enhanced_settings':
+      return '<p>' . t('Configure the Plain Language module settings, including backend API endpoint and enabled LLM modules.') . '</p>';
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function plain_language_theme() {
+  return [
+    'plain_language_help' => [
+      'variables' => [
+        'content' => [],
+      ],
+    ],
+    'plain_language_analysis' => [
+      'variables' => [
+        'scores' => [],
+        'suggestions' => [],
+      ],
+    ],
+  ];
+}

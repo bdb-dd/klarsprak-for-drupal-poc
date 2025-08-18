@@ -1,3 +1,4 @@
+# Basic permissions
 use plain language analysis:
   title: 'Use plain language analysis'
   description: 'Allows users to analyze content for plain language compliance'
@@ -5,3 +6,47 @@ use plain language analysis:
 administer plain language settings:
   title: 'Administer plain language settings'
   description: 'Configure plain language analysis settings'
+
+# Enhanced permissions
+use plain language improvements:
+  title: 'Use plain language improvements'
+  description: 'Use AI-powered text improvements'
+  restrict access: true
+
+export plain language reports:
+  title: 'Export plain language reports'
+  description: 'Export analysis reports as PDF or CSV'
+
+# Module-specific permissions
+use understanding modules:
+  title: 'Use understanding improvement modules'
+  description: 'Use modules that improve text understanding'
+
+use action modules:
+  title: 'Use action improvement modules'
+  description: 'Use modules that improve text actionability'
+
+use adaptation modules:
+  title: 'Use audience adaptation modules'
+  description: 'Use modules that adapt text for specific audiences'
+  restrict access: true
+
+use cross cutting modules:
+  title: 'Use cross-cutting modules'
+  description: 'Use cross-cutting improvement modules'
+
+# Advanced permissions
+use batch processing:
+  title: 'Use batch processing'
+  description: 'Process multiple documents in batch'
+  restrict access: true
+
+use progressive improvement:
+  title: 'Use progressive improvement'
+  description: 'Use progressive improvement to target scores'
+  restrict access: true
+
+access module statistics:
+  title: 'Access module statistics'
+  description: 'View LLM module performance statistics'
+  restrict access: true

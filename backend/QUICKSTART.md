@@ -9,14 +9,17 @@ clojure -P
 
 ### 2. Start the Server
 ```bash
-# Basic mode (no LLM)
-clojure -M:run
+# Basic mode (no LLM) - runs on port 8081 to avoid conflicts
+PORT=8081 clojure -M:run
 
 # With LLM support
-OPENAI_API_KEY=your-key ANTHROPIC_API_KEY=your-key clojure -M:run
+PORT=8081 OPENAI_API_KEY=your-key ANTHROPIC_API_KEY=your-key clojure -M:run
+
+# Or use Docker Compose (automatically uses port 8081)
+docker-compose up -d
 ```
 
-The server will start on http://localhost:8080
+The server will start on http://localhost:8081
 
 ## 📊 Key Features
 
@@ -28,7 +31,7 @@ Analyzes text against the four core principles:
 - **Target-adapted** - Is it appropriate for the audience?
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/iso-compliance/check \
+curl -X POST http://localhost:8081/api/v1/iso-compliance/check \
   -H "Content-Type: application/json" \
   -d '{
     "text": "Din tekst her...",
@@ -44,7 +47,7 @@ Specialized analysis for Norwegian text:
 - LIX readability scoring
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/plain-language/analyze \
+curl -X POST http://localhost:8081/api/v1/plain-language/analyze \
   -H "Content-Type: application/json" \
   -d '{"text": "Din tekst her..."}'
 ```

@@ -1,14 +1,21 @@
 #!/bin/bash
 
-# Plain Language Module Deployment Script
-# Usage: ./deploy-script.sh <drupal-root-path>
+# Enhanced Plain Language Module Deployment Script
+# Usage: ./deploy-script.sh <drupal-root-path> [backend-url]
+# 
+# This script deploys the enhanced Plain Language module with:
+# - ISO 24495-1 compliance checking
+# - 24 LLM improvement modules
+# - Full CKEditor 5 integration
 
 set -e
 
 # Check parameters
-if [ $# -ne 1 ]; then
-    echo "Usage: $0 <drupal-root-path>"
-    echo "Example: $0 /home/u274214963/domains/drupal-test.digdir.cloud/public_html"
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+    echo "Usage: $0 <drupal-root-path> [backend-url]"
+    echo "Example: $0 /home/u274214963/domains/drupal-test.digdir.cloud/public_html http://backend.example.com:8080"
+    echo ""
+    echo "Note: backend-url defaults to http://localhost:8080/api/v2 if not specified"
     exit 1
 fi
 
@@ -19,15 +26,40 @@ FILE_OWNER="u274214963"
 FILE_GROUP="o1007711758"
 DRUSH="./vendor/bin/drush"
 DRUPAL_ROOT=$1
+BACKEND_URL=${2:-"http://localhost:8080/api/v2"}
 MODULE_ARCHIVE="drupal/modules/custom/plain_language.tar.gz"
 
-echo "Deploying Plain Language module to $SSH_HOST:$SSH_PORT..."
+echo "========================================="
+echo "Enhanced Plain Language Module Deployment"
+echo "========================================="
+echo "Target: $SSH_HOST:$SSH_PORT"
+echo "Drupal Root: $DRUPAL_ROOT"
+echo "Backend URL: $BACKEND_URL"
+echo ""
 
-# Create archive if it doesn't exist
-if [ ! -f "$MODULE_ARCHIVE" ]; then
-    echo "Creating module archive..."
-    cd drupal/modules/custom && tar -czf plain_language.tar.gz plain_language/
+# Check if backend is configured for production
+if [[ "$BACKEND_URL" == "http://localhost:8080"* ]]; then
+    echo "⚠️  WARNING: Using localhost backend URL."
+    echo "   For production, deploy the backend service and provide its URL."
+    echo "   Example: ./deploy-script.sh /path/to/drupal https://api.example.com"
+    echo ""
+    read -p "Continue with localhost backend? (y/n): " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        exit 1
+    fi
+fi
+
+# Create archive
+echo "Creating module archive..."
+if [ -d "drupal/modules/custom/plain_language" ]; then
+    cd drupal/modules/custom
+    tar -czf plain_language.tar.gz plain_language/
     cd ../../../
+    echo "✅ Module archive created"
+else
+    echo "❌ ERROR: Module directory not found at drupal/modules/custom/plain_language"
+    exit 1
 fi
 
 # Upload module
@@ -72,19 +104,65 @@ ssh -p $SSH_PORT "$SSH_USER@$SSH_HOST" << EOF
     chown -R \$FILE_OWNER:\$FILE_GROUP plain_language/
     chmod -R 755 plain_language/
     
+    # Check if module is already enabled
+    echo "Checking module status..."
+    cd "\$DRUPAL_ROOT"
+    if \$DRUSH pm:list --status=enabled --format=list | grep -q "^plain_language\$"; then
+        echo "Module already enabled, updating..."
+        \$DRUSH pm:uninstall plain_language -y 2>/dev/null || true
+    fi
+    
     # Enable module
     echo "Enabling module..."
-    cd "\$DRUPAL_ROOT"
     \$DRUSH en plain_language -y
     
-    # Clear cache
-    echo "Clearing cache..."
+    # Configure backend URL if provided
+    if [ -n "$BACKEND_URL" ] && [ "$BACKEND_URL" != "http://localhost:8080/api/v2" ]; then
+        echo "Configuring backend URL..."
+        \$DRUSH config:set plain_language.settings api_endpoint "$BACKEND_URL" -y
+    fi
+    
+    # Set default permissions for content editors
+    echo "Setting default permissions..."
+    \$DRUSH role:perm:add content_editor 'use plain language analysis' 2>/dev/null || true
+    \$DRUSH role:perm:add content_editor 'use plain language improvements' 2>/dev/null || true
+    \$DRUSH role:perm:add content_editor 'export plain language reports' 2>/dev/null || true
+    
+    # Clear all caches
+    echo "Clearing all caches..."
     \$DRUSH cr
     
-    echo "Module deployed successfully!"
+    # Rebuild CKEditor configuration
+    echo "Rebuilding CKEditor configuration..."
+    \$DRUSH config:import --partial --source=modules/custom/plain_language/config/install -y 2>/dev/null || true
+    
+    echo "✅ Module deployed successfully!"
 EOF
 
-echo "Deployment complete!"
+echo ""
+echo "========================================="
+echo "✅ Deployment Complete!"
+echo "========================================="
+echo ""
 echo "Next steps:"
-echo "1. Configure permissions at https://drupal-test.digdir.cloud/admin/people/permissions"
-echo "2. Configure module settings at https://drupal-test.digdir.cloud/admin/config/content/plain-language"
+echo ""
+echo "1. 🔧 Configure module settings:"
+echo "   https://drupal-test.digdir.cloud/admin/config/content/plain-language/enhanced"
+echo ""
+echo "2. 👥 Review and adjust permissions:"
+echo "   https://drupal-test.digdir.cloud/admin/people/permissions#module-plain_language"
+echo ""
+echo "3. 🎨 Configure CKEditor text formats:"
+echo "   https://drupal-test.digdir.cloud/admin/config/content/formats"
+echo ""
+echo "4. 🚀 Start the backend service (if not running):"
+echo "   cd backend"
+echo "   OPENAI_API_KEY=your-key ANTHROPIC_API_KEY=your-key clojure -M:run"
+echo ""
+echo "5. 📝 Test the module:"
+echo "   Create or edit content with CKEditor"
+echo "   Click the 'Analyze Text' button in the toolbar"
+echo ""
+echo "Backend URL configured as: $BACKEND_URL"
+echo ""
+echo "For help, see: https://drupal-test.digdir.cloud/admin/help/plain-language"

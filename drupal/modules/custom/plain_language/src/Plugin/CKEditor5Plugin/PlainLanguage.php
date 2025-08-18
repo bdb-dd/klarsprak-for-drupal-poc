@@ -12,15 +12,18 @@ use Drupal\editor\EditorInterface;
  * CKEditor 5 Plain Language plugin.
  *
  * @CKEditor5Plugin(
- *   id = "plain_language_plainLanguage",
+ *   id = "plain_language_plainlanguage",
  *   ckeditor5 = @CKEditor5AspectsOfCKEditor5Plugin(
- *     plugins = {"plainlanguage.PlainLanguage"},
+ *     plugins = {"plainlanguage.PlainLanguage"}
  *   ),
  *   drupal = @DrupalAspectsOfCKEditor5Plugin(
  *     label = @Translation("Plain Language"),
  *     description = @Translation("Provides plain language analysis in CKEditor 5"),
  *     library = "plain_language/ckeditor5_plugin",
- *     elements = {},
+ *     elements = false,
+ *     toolbar_items = {
+ *       "plainLanguage": @Translation("Plain Language")
+ *     }
  *   )
  * )
  */

@@ -1,17 +1,107 @@
-plain_language.analyze:
-  path: '/api/plain-language/analyze'
-  defaults:
-    _controller: '\Drupal\plain_language\Controller\PlainLanguageController::analyze'
-  requirements:
-    _permission: 'use plain language analysis'
-  methods: [POST]
-  options:
-    _csrf_token: TRUE
-
+# Configuration routes
 plain_language.settings:
   path: '/admin/config/content/plain-language'
   defaults:
     _form: '\Drupal\plain_language\Form\PlainLanguageSettingsForm'
     _title: 'Plain Language Settings'
   requirements:
-    _permission: 'administer plain language settings'
+    _permission: 'administer site configuration'
+
+plain_language.enhanced_settings:
+  path: '/admin/config/content/plain-language/enhanced'
+  defaults:
+    _form: '\Drupal\plain_language\Form\PlainLanguageEnhancedSettingsForm'
+    _title: 'Enhanced Plain Language Settings'
+  requirements:
+    _permission: 'administer site configuration'
+
+# Basic API endpoints
+plain_language.analyze:
+  path: '/api/plain-language/analyze'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageController::analyze'
+  methods: [POST]
+  requirements:
+    _permission: 'access content'
+
+# Enhanced AJAX endpoints
+plain_language.ajax.analyze:
+  path: '/ajax/plain-language/analyze'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::analyze'
+  methods: [POST]
+  requirements:
+    _permission: 'access content'
+
+plain_language.ajax.quick_improve:
+  path: '/ajax/plain-language/improve/quick'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::quickImprove'
+  methods: [POST]
+  requirements:
+    _permission: 'use plain language improvements'
+
+plain_language.ajax.comprehensive_improve:
+  path: '/ajax/plain-language/improve/comprehensive'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::comprehensiveImprove'
+  methods: [POST]
+  requirements:
+    _permission: 'use plain language improvements'
+
+plain_language.ajax.progressive_improve:
+  path: '/ajax/plain-language/improve/progressive'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::progressiveImprove'
+  methods: [POST]
+  requirements:
+    _permission: 'use plain language improvements'
+
+plain_language.ajax.apply_module:
+  path: '/ajax/plain-language/module/apply'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::applyModule'
+  methods: [POST]
+  requirements:
+    _permission: 'use plain language improvements'
+
+plain_language.ajax.recommendations:
+  path: '/ajax/plain-language/recommendations'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::getRecommendations'
+  methods: [POST]
+  requirements:
+    _permission: 'access content'
+
+plain_language.ajax.enabled_modules:
+  path: '/ajax/plain-language/modules/enabled'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::getEnabledModules'
+  methods: [GET]
+  requirements:
+    _permission: 'access content'
+
+plain_language.ajax.export_report:
+  path: '/ajax/plain-language/export'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageAjaxController::exportReport'
+  methods: [POST]
+  requirements:
+    _permission: 'export plain language reports'
+
+# Help and documentation
+plain_language.help:
+  path: '/admin/help/plain-language'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageHelpController::help'
+    _title: 'Plain Language Module Help'
+  requirements:
+    _permission: 'access administration pages'
+
+plain_language.module_docs:
+  path: '/admin/help/plain-language/modules'
+  defaults:
+    _controller: '\Drupal\plain_language\Controller\PlainLanguageHelpController::moduleDocumentation'
+    _title: 'LLM Module Documentation'
+  requirements:
+    _permission: 'access administration pages'
