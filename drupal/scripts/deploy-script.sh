@@ -15,7 +15,7 @@ if [ $# -lt 1 ] || [ $# -gt 2 ]; then
     echo "Usage: $0 <drupal-root-path> [backend-url]"
     echo "Example: $0 /home/u274214963/domains/drupal-test.digdir.cloud/public_html http://backend.example.com:8080"
     echo ""
-    echo "Note: backend-url defaults to http://localhost:8080/api/v2 if not specified"
+    echo "Note: backend-url defaults to http://localhost:8081/api/v2 if not specified"
     exit 1
 fi
 
@@ -26,8 +26,10 @@ FILE_OWNER="u274214963"
 FILE_GROUP="o1007711758"
 DRUSH="./vendor/bin/drush"
 DRUPAL_ROOT=$1
-BACKEND_URL=${2:-"http://localhost:8080/api/v2"}
-MODULE_ARCHIVE="drupal/modules/custom/plain_language.tar.gz"
+BACKEND_URL=${2:-"http://localhost:8081/api/v2"}
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+MODULE_DIR="$SCRIPT_DIR/../modules/custom/plain_language"
+MODULE_ARCHIVE="/tmp/plain_language.tar.gz"
 
 echo "========================================="
 echo "Enhanced Plain Language Module Deployment"
@@ -38,7 +40,7 @@ echo "Backend URL: $BACKEND_URL"
 echo ""
 
 # Check if backend is configured for production
-if [[ "$BACKEND_URL" == "http://localhost:8080"* ]]; then
+if [[ "$BACKEND_URL" == "http://localhost:8081"* ]]; then
     echo "⚠️  WARNING: Using localhost backend URL."
     echo "   For production, deploy the backend service and provide its URL."
     echo "   Example: ./deploy-script.sh /path/to/drupal https://api.example.com"
@@ -52,13 +54,19 @@ fi
 
 # Create archive
 echo "Creating module archive..."
-if [ -d "drupal/modules/custom/plain_language" ]; then
-    cd drupal/modules/custom
-    tar -czf plain_language.tar.gz plain_language/
-    cd ../../../
-    echo "✅ Module archive created"
+if [ -d "$MODULE_DIR" ]; then
+    # Remove old archive if exists
+    rm -f "$MODULE_ARCHIVE"
+    
+    # Create new archive from the module directory
+    cd "$SCRIPT_DIR/../modules/custom"
+    tar -czf "$MODULE_ARCHIVE" plain_language/
+    echo "✅ Module archive created at $MODULE_ARCHIVE"
+    
+    # Return to original directory
+    cd "$SCRIPT_DIR"
 else
-    echo "❌ ERROR: Module directory not found at drupal/modules/custom/plain_language"
+    echo "❌ ERROR: Module directory not found at $MODULE_DIR"
     exit 1
 fi
 
@@ -117,7 +125,7 @@ ssh -p $SSH_PORT "$SSH_USER@$SSH_HOST" << EOF
     \$DRUSH en plain_language -y
     
     # Configure backend URL if provided
-    if [ -n "$BACKEND_URL" ] && [ "$BACKEND_URL" != "http://localhost:8080/api/v2" ]; then
+    if [ -n "$BACKEND_URL" ] && [ "$BACKEND_URL" != "http://localhost:8081/api/v2" ]; then
         echo "Configuring backend URL..."
         \$DRUSH config:set plain_language.settings api_endpoint "$BACKEND_URL" -y
     fi

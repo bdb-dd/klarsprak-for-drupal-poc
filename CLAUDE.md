@@ -1,0 +1,1 @@
+- when fixing issues in the Drupal and CKEditor components, we should always run a full deploy rather than creating scripts to be run on the remote server.
