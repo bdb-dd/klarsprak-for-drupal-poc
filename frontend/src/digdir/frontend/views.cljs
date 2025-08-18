@@ -102,7 +102,7 @@
     [:div.text-input-section
      [:h3 "Tekst for analyse"]
      
-     (when (get-in current [:summary :has-improved-text])
+     (if (get-in current [:summary :has-improved-text])
        (let [original-text (get-in current [:improvement-result :original])
              improved-text (get-in current [:summary :improved-text])
              active-tab (get-in state [:ui :text-comparison-tab] :improved)]
@@ -163,7 +163,14 @@
             "Bruk forbedret tekst"]
            [:button.btn.btn-secondary.btn-small
             {:on {:click [[:analysis/ax.clear]]}}
-            "Behold original"]]]))
+            "Behold original"]]])
+       
+       ;; Show normal text input when no improved text is available
+       [:textarea.text-input
+        {:value content
+         :placeholder "Skriv eller lim inn teksten du vil analysere..."
+         :disabled loading?
+         :on {:input [[:text/ax.update-content :event/target.value]]}}])
 
      [:div.text-stats
       {:style {:display "flex" :justify-content "space-between"
