@@ -12,12 +12,12 @@
 
 (def config
   {:openai {:api-url "https://api.openai.com/v1/chat/completions"
-            :model "gpt-4-turbo-preview"  ; Will use GPT-5 when available
-            :max-tokens 2000
+            :model "gpt-4o"  ; Will use GPT-5 when available
+            ;; :max-tokens 2000 ; no max!
             :temperature 0.3}
    :anthropic {:api-url "https://api.anthropic.com/v1/messages"
                :model "claude-3-5-sonnet-20241022"
-               :max-tokens 2000
+              ;;  :max-tokens 2000 ; no max!
                :temperature 0.3}
    :cache {:ttl-seconds 3600
            :max-entries 1000}
@@ -80,6 +80,12 @@
   LLMProvider
 
   (generate-suggestion [this prompt context]
+    (when-not api-key
+      (log/error "OpenAI API key is null")
+      (throw (IllegalStateException. "OpenAI API key is not configured")))
+    (when-not prompt
+      (log/error "Prompt is null")
+      (throw (IllegalArgumentException. "Prompt cannot be null")))
     (let [cache-k (cache-key :openai prompt context)]
       (or (get-cached cache-k)
           (let [system-prompt "Du er en ekspert på klarspråk og norsk språk. 
@@ -91,11 +97,16 @@
                                          {:role "user" :content user-prompt}]
                               :max_tokens (get-in config [:openai :max-tokens])
                               :temperature (get-in config [:openai :temperature])}
-                response (http/post (get-in config [:openai :api-url])
+                _ (log/debug "OpenAI request body:" request-body)
+                response (try
+                          (http/post (get-in config [:openai :api-url])
                                     {:headers {"Authorization" (str "Bearer " api-key)
                                                "Content-Type" "application/json"}
                                      :body (json/generate-string request-body)
-                                     :throw-exceptions false})]
+                                     :throw-exceptions false})
+                          (catch Exception e
+                            (log/error "Failed to make OpenAI request:" e)
+                            (throw e)))]
             (if (= 200 (:status response))
               (let [result (-> response
                                :body
@@ -118,10 +129,15 @@
       (generate-suggestion this prompt "Bruk enkle ord og korte setninger.")))
 
   (improve-clarity [this text issues]
-    (let [issues-str (str/join "\n- " (map :description issues))
-          prompt (str "Forbedre følgende tekst basert på disse problemene:\n- "
-                      issues-str "\n\nTekst:\n" text)]
-      (generate-suggestion this prompt "Fokuser på å løse de identifiserte problemene."))))
+    (if (and issues (seq issues))
+      (let [issues-str (str/join "\n- " (map :description issues))
+            prompt (str "Forbedre følgende tekst basert på disse problemene:\n- "
+                        issues-str "\n\nTekst:\n" text)]
+        (generate-suggestion this prompt "Fokuser på å løse de identifiserte problemene."))
+      ;; No specific issues provided, do general improvement
+      (generate-suggestion this 
+                          (str "Forbedre følgende tekst for bedre klarhet og lesbarhet:\n\n" text)
+                          "Fokuser på klarspråk og enkel forståelse."))))
 
 ;; ================================================================================
 ;; Anthropic Implementation
@@ -131,6 +147,12 @@
   LLMProvider
   
   (generate-suggestion [this prompt context]
+    (when-not api-key
+      (log/error "Anthropic API key is null")
+      (throw (IllegalStateException. "Anthropic API key is not configured")))
+    (when-not prompt
+      (log/error "Prompt is null")
+      (throw (IllegalArgumentException. "Prompt cannot be null")))
     (let [cache-k (cache-key :anthropic prompt context)]
       (or (get-cached cache-k)
           (let [system-prompt "Du er en ekspert på klarspråk og norsk språk. 
@@ -170,10 +192,15 @@
       (generate-suggestion this prompt "Bruk enkle ord og korte setninger.")))
   
   (improve-clarity [this text issues]
-    (let [issues-str (str/join "\n- " (map :description issues))
-          prompt (str "Forbedre følgende tekst basert på disse problemene:\n- "
-                      issues-str "\n\nTekst:\n" text)]
-      (generate-suggestion this prompt "Fokuser på å løse de identifiserte problemene."))))
+    (if (and issues (seq issues))
+      (let [issues-str (str/join "\n- " (map :description issues))
+            prompt (str "Forbedre følgende tekst basert på disse problemene:\n- "
+                        issues-str "\n\nTekst:\n" text)]
+        (generate-suggestion this prompt "Fokuser på å løse de identifiserte problemene."))
+      ;; No specific issues provided, do general improvement
+      (generate-suggestion this 
+                          (str "Forbedre følgende tekst for bedre klarhet og lesbarhet:\n\n" text)
+                          "Fokuser på klarspråk og enkel forståelse."))))
 
 ;; ================================================================================
 ;; Multi-Provider Client with Fallback
@@ -199,7 +226,7 @@
           (if result
             result
             (recur (rest remaining-providers)
-                   (conj errors {:provider (type provider)
+                   (conj errors {:provider (str (type provider))
                                 :error "Failed to generate"})))))))
   
   (rewrite-text [this text target-audience]
@@ -236,22 +263,28 @@
 (defn create-openai-client
   "Create an OpenAI client"
   [api-key]
-  (->OpenAIClient api-key))
+  (when api-key
+    (->OpenAIClient api-key)))
 
 (defn create-anthropic-client
   "Create an Anthropic client"
   [api-key]
-  (->AnthropicClient api-key))
+  (when api-key
+    (->AnthropicClient api-key)))
 
 (defn create-multi-provider-client
   "Create a multi-provider client with fallback"
   [openai-key anthropic-key]
-  (let [providers (cond-> []
-                    openai-key (conj (create-openai-client openai-key))
-                    anthropic-key (conj (create-anthropic-client anthropic-key)))]
+  (let [openai-client (when openai-key (create-openai-client openai-key))
+        anthropic-client (when anthropic-key (create-anthropic-client anthropic-key))
+        providers (cond-> []
+                    openai-client (conj openai-client)
+                    anthropic-client (conj anthropic-client))]
     (when (empty? providers)
-      (log/warn "No LLM providers configured"))
-    (->MultiProviderClient providers)))
+      (log/warn "No LLM providers configured - API keys not found"))
+    (if (empty? providers)
+      nil  ;; Return nil if no providers available
+      (->MultiProviderClient providers))))
 
 ;; ================================================================================
 ;; Specialized Functions for Klarspråk
@@ -267,6 +300,12 @@
 (defn simplify-bureaucratic-text
   "Use LLM to simplify bureaucratic language"
   [client text]
+  (when-not client
+    (log/error "LLM client is null in simplify-bureaucratic-text")
+    (throw (IllegalArgumentException. "LLM client cannot be null")))
+  (when-not text
+    (log/error "Text is null in simplify-bureaucratic-text")
+    (throw (IllegalArgumentException. "Text cannot be null")))
   (generate-suggestion client
                       (str "Forenkle følgende byråkratiske tekst til klarspråk: " text)
                       "Bruk enkle, vanlige ord. Unngå faguttrykk."))

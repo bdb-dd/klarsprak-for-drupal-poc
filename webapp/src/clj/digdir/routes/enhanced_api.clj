@@ -6,18 +6,16 @@
             [digdir.norwegian-analyzer :as norwegian]
             [digdir.suggestion-engine :as suggestions]
             [digdir.llm-client :as llm]
-            [clojure.tools.logging :as log]
-            [environ.core :refer [env]]))
+            [digdir.shared.llm-client :as shared-llm]
+            [clojure.tools.logging :as log]))
 
 ;; ================================================================================
-;; LLM Client Initialization
+;; LLM Client Access
 ;; ================================================================================
 
-(defonce llm-client
-  (delay
-    (llm/create-multi-provider-client
-     (env :openai-api-key)
-     (env :anthropic-api-key))))
+;; Use shared LLM client instance from shared namespace
+(defn get-llm-client []
+  (shared-llm/get-client))
 
 ;; ================================================================================
 ;; Handler Functions
@@ -138,25 +136,25 @@
     (if (empty? text)
       {:status 400
        :body {:error "Text is required"}}
-      (if-not @llm-client
+      (if-not (shared-llm/client-available?)
         {:status 503
          :body {:error "LLM service not configured"}}
         (try
           (let [result (case suggestion-type
                         :passive-to-active
-                        (llm/convert-passive-to-active @llm-client text)
+                        (llm/convert-passive-to-active (get-llm-client) text)
                         
                         :simplify
-                        (llm/simplify-bureaucratic-text @llm-client text)
+                        (llm/simplify-bureaucratic-text (get-llm-client) text)
                         
                         :adapt-audience
-                        (llm/adapt-for-audience @llm-client text target-audience)
+                        (llm/adapt-for-audience (get-llm-client) text target-audience)
                         
                         :summary
-                        (llm/create-summary @llm-client text 100)
+                        (llm/create-summary (get-llm-client) text 100)
                         
                         :general
-                        (llm/improve-clarity @llm-client text []))]
+                        (llm/improve-clarity (get-llm-client) text []))]
             {:status 200
              :body {:original text
                     :suggestion result
@@ -184,15 +182,19 @@
               norwegian-analysis (norwegian/analyze-norwegian-text text)
               heuristic-suggestions (suggestions/generate-suggestions text norwegian-analysis)
               ;; Optional LLM suggestions
-              llm-suggestions (when (and include-llm @llm-client)
+              llm-suggestions (when (and include-llm (shared-llm/client-available?))
                                (try
-                                 {:simplified (llm/simplify-bureaucratic-text @llm-client 
-                                                                             (subs text 0 (min 500 (count text))))
-                                  :audience-adapted (llm/adapt-for-audience @llm-client
-                                                                           (subs text 0 (min 500 (count text)))
-                                                                           target-audience)}
+                                 (log/info "Using shared LLM client for comprehensive report")
+                                 (let [client (get-llm-client)
+                                       text-sample (subs text 0 (min 500 (count text)))]
+                                   (log/info "Client type:" (type client))
+                                   {:simplified (llm/simplify-bureaucratic-text client text-sample)
+                                    :audience-adapted (llm/adapt-for-audience client
+                                                                             text-sample
+                                                                             target-audience)})
                                  (catch Exception e
-                                   (log/warn "LLM suggestions failed" e)
+                                   (log/error "LLM suggestions failed" e)
+                                   (log/error "Exception details:" (.getMessage e))
                                    nil)))
               ;; Calculate overall score
               overall-score (/ (+ (get-in iso-compliance [:overall-score])
@@ -308,5 +310,5 @@
             :features {:iso-compliance true
                       :norwegian-analysis true
                       :suggestions true
-                      :llm-enabled (boolean @llm-client)}
+                      :llm-enabled (shared-llm/client-available?)}
             :version "2.0.0"}}))

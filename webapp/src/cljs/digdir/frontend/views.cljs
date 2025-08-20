@@ -294,6 +294,8 @@
        current
        (let [overall-score (or (:overall-score current)
                               (get-in current [:summary :overall-score])
+                              (get-in current [:analysis :readability :score])
+                              (get-in current [:readability :score])
                               0)
              level (db/analysis-score->level overall-score)]
          [:div
@@ -335,6 +337,28 @@
                  "✓ Teksten er allerede tilpasset målgruppen"])]])
           
           
+          
+          ;; Show basic analysis data if available
+          (when-let [analysis (:analysis current)]
+            [:div.basic-analysis
+             [:h4 "Detaljert analyse"]
+             [:div.analysis-details
+              (when-let [readability (:readability analysis)]
+                [:div
+                 [:div [:strong "Lesbarhetspoeng: "] (Math/round (:score readability))]
+                 [:div [:strong "Gjennomsnittlig setningslengde: "] (:avg-sentence-length readability) " ord"]
+                 [:div [:strong "Gjennomsnittlig ordlengde: "] (.toFixed (:avg-word-length readability) 1) " tegn"]
+                 [:div [:strong "Komplekse ord: "] (Math/round (* 100 (:complex-word-ratio readability))) "%"]])
+              (when-let [stats (:statistics analysis)]
+                [:div {:style {:margin-top "0.5rem"}}
+                 [:div [:strong "Setninger: "] (:sentences stats)]
+                 [:div [:strong "Ord: "] (:words stats)]])
+              (when (seq (:issues analysis))
+                [:div {:style {:margin-top "0.5rem"}}
+                 [:strong "Problemer funnet:"]
+                 (for [issue (:issues analysis)]
+                   ^{:key (:type issue)}
+                   [:div (str "- " (name (:type issue)) ": " (:count issue))])])]])
           
           (when (:iso-compliance current)
             [:div.iso-compliance

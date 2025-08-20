@@ -14,7 +14,7 @@
   "Use relative URLs so they work in both dev and production"
   "")
 
-(def request-timeout 60000) ; 60 seconds
+(def request-timeout 90000) ; 90 seconds
 
 ;; ================================================================================
 ;; HTTP Utilities

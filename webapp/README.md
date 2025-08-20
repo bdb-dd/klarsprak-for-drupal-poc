@@ -27,11 +27,15 @@ webapp/
 # Install dependencies
 npm install
 
-# Terminal 1: Start frontend dev server
-npm run dev
+# Option 1: Run both frontend and backend together (recommended)
+npm run dev:all
 
-# Terminal 2: Start backend
-clojure -M:run
+# Option 2: Run separately in different terminals
+# Terminal 1: Frontend with hot reload (port 8050)
+npm run dev:frontend
+
+# Terminal 2: Backend API server (port 8080)
+npm run dev:backend
 ```
 
 ### Production Build

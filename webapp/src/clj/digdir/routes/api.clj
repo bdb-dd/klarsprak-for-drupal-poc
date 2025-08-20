@@ -10,12 +10,15 @@
   (let [body (:body request)
         text (get body :text "")
         language (get body :language "no")]
+    (log/debug "analyze-text-handler called with text length:" (count text))
     (if (empty? text)
       {:status 400
        :body {:error "Text is required"}}
       (try
         (let [analysis (text-quality/check-plain-language text)
               suggestions (text-quality/suggest-simplifications text)]
+          (log/debug "Analysis result:" analysis)
+          (log/debug "Analysis readability score:" (:readability analysis))
           {:status 200
            :body {:analysis analysis
                   :suggestions suggestions

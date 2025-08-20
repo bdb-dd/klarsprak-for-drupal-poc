@@ -3,23 +3,17 @@
   (:require [compojure.core :refer [defroutes POST GET]]
             [digdir.llm-modules.orchestrator :as orchestrator]
             [digdir.llm-modules.core :as core]
-            [digdir.llm-client :as llm]
+            [digdir.shared.llm-client :as shared-llm]
             [digdir.iso-compliance :as iso]
-            [clojure.tools.logging :as log]
-            [environ.core :refer [env]]))
+            [clojure.tools.logging :as log]))
 
 ;; ================================================================================
-;; LLM Client Initialization
+;; LLM Client Access
 ;; ================================================================================
 
-(defonce llm-client
-  (delay
-    (let [client (llm/create-multi-provider-client
-                  (env :openai-api-key)
-                  (env :anthropic-api-key))]
-      (when client
-        (orchestrator/initialize-all-modules! client))
-      client)))
+;; Use shared LLM client instance from shared namespace
+(defn get-llm-client []
+  (shared-llm/get-client))
 
 ;; ================================================================================
 ;; Handler Functions
@@ -33,12 +27,12 @@
     (if (empty? text)
       {:status 400
        :body {:error "Text is required"}}
-      (if-not @llm-client
+      (if-not (shared-llm/client-available?)
         {:status 503
          :body {:error "LLM service not configured"}}
         (try
           (let [start-time (System/currentTimeMillis)
-                improved (orchestrator/quick-improve text @llm-client)
+                improved (orchestrator/quick-improve text (get-llm-client))
                 validation (orchestrator/validate-improvement text improved)
                 execution-time (- (System/currentTimeMillis) start-time)]
             {:status 200
@@ -63,13 +57,13 @@
     (if (empty? text)
       {:status 400
        :body {:error "Text is required"}}
-      (if-not @llm-client
+      (if-not (shared-llm/client-available?)
         {:status 503
          :body {:error "LLM service not configured"}}
         (try
           (let [start-time (System/currentTimeMillis)
                 improved (orchestrator/comprehensive-improve 
-                         text @llm-client
+                         text (get-llm-client)
                          :target-audience target-audience
                          :preserve-formality preserve-formality)
                 validation (orchestrator/validate-improvement text improved)
@@ -97,11 +91,11 @@
     (if (empty? text)
       {:status 400
        :body {:error "Text is required"}}
-      (if-not @llm-client
+      (if-not (shared-llm/client-available?)
         {:status 503
          :body {:error "LLM service not configured"}}
         (try
-          (let [improved (orchestrator/targeted-improve text @llm-client aspect 
+          (let [improved (orchestrator/targeted-improve text (get-llm-client) aspect 
                                                        :target-audience target-audience)
                 validation (orchestrator/validate-improvement text improved)]
             {:status 200
@@ -126,12 +120,12 @@
     (if (empty? text)
       {:status 400
        :body {:error "Text is required"}}
-      (if-not @llm-client
+      (if-not (shared-llm/client-available?)
         {:status 503
          :body {:error "LLM service not configured"}}
         (try
           (let [result (orchestrator/progressive-improvement
-                       text @llm-client
+                       text (get-llm-client)
                        :target-score target-score
                        :min-improvement min-improvement)]
             {:status 200
@@ -170,7 +164,7 @@
     (if (or (empty? text) (empty? module-id))
       {:status 400
        :body {:error "Text and module-id are required"}}
-      (if-not @llm-client
+      (if-not (shared-llm/client-available?)
         {:status 503
          :body {:error "LLM service not configured"}}
         (if-let [module (core/get-module module-id)]
@@ -206,11 +200,11 @@
       (if (> (count texts) 10)
         {:status 400
          :body {:error "Maximum 10 texts per batch"}}
-        (if-not @llm-client
+        (if-not (shared-llm/client-available?)
           {:status 503
            :body {:error "LLM service not configured"}}
           (try
-            (let [results (orchestrator/batch-improve texts @llm-client strategy options)]
+            (let [results (orchestrator/batch-improve texts (get-llm-client) strategy options)]
               {:status 200
                :body {:batch-id (java.util.UUID/randomUUID)
                       :strategy strategy
@@ -315,6 +309,6 @@
   (GET "/api/v2/health" []
     {:status 200
      :body {:status "healthy"
-            :llm-enabled (boolean @llm-client)
+            :llm-enabled (shared-llm/client-available?)
             :modules-loaded (count (core/list-modules))
             :version "2.0.0"}}))

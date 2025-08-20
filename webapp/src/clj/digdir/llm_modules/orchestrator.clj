@@ -140,7 +140,8 @@
 (defn targeted-improve
   "Improve specific aspect of text"
   [text llm-client aspect & {:keys [target-audience]}]
-  (let [module-map {:findability [:heading-generation :information-restructuring]
+  (let [;; Map aspects to existing modules
+        module-map {:findability [:readability-optimization :context-addition]
                    :understanding [:sentence-simplification :technical-term-explanation]
                    :usability [:instruction-clarification :process-visualization]
                    :adaptation (if target-audience
@@ -158,7 +159,23 @@
                                 ;; If no target audience specified, use sentence simplification
                                 [:sentence-simplification])
                    :bureaucracy [:bureaucratic-converter :passive-to-active]}
-        modules (get module-map aspect [])]
+        ;; Get modules for the aspect
+        aspect-modules (get module-map aspect [])
+        ;; Add audience-specific module if target audience is specified
+        audience-module (when (and target-audience (not= aspect :adaptation))
+                         (case (if (keyword? target-audience)
+                                 target-audience
+                                 (keyword target-audience))
+                           :youth :youth-adaptation
+                           :elderly :senior-adaptation
+                           :senior :senior-adaptation
+                           :immigrants :new-speakers-adaptation
+                           :new-speakers :new-speakers-adaptation
+                           nil))
+        ;; Combine aspect modules with audience module
+        modules (if audience-module
+                  (concat aspect-modules [audience-module])
+                  aspect-modules)]
     (log/info "Targeted improve for" aspect "using modules:" modules 
               (when target-audience (str "for audience: " target-audience)))
     (reduce (fn [current-text module-id]
