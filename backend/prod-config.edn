@@ -1,5 +1,0 @@
-{:port 8080
- :log-level :info
- :cors-origins ["https://drupal-test.digdir.cloud"
-                "https://drupal.digdir.cloud"]
- :max-request-size 10485760}

@@ -1,6 +1,0 @@
-{:port 8080
- :log-level :debug
- :cors-origins ["http://localhost:3000"
-                "http://localhost:8080"
-                "https://drupal-test.digdir.cloud"]
- :max-request-size 10485760}

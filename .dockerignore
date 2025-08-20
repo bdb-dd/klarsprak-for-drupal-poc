@@ -1,0 +1,51 @@
+# Git
+.git
+.gitignore
+
+# Documentation
+*.md
+docs/
+
+# Scripts
+*.sh
+deploy-*.sh
+
+# Infrastructure
+infrastructure/
+.github/
+
+# Development files
+docker-compose*.yml
+*-config.edn
+
+# Build artifacts
+target/
+.shadow-cljs/
+.cpcache/
+node_modules/
+.nrepl-port
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Test files
+test/
+*test*
+
+# Drupal module (not needed for API)
+drupal/
+plugin/
+replicant-todomvc-example/
+
+# Temporary files
+*.tmp
+*.swp

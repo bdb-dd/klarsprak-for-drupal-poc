@@ -1,0 +1,15 @@
+{:deps true
+ 
+ :dev-http {8050 {:root "resources/public"
+                  :host "0.0.0.0"}}
+
+ :builds
+ {:app {:target :browser
+        :output-dir "resources/public/js"
+        :asset-path "/js"
+        :modules {:main {:init-fn digdir.frontend.app/init!}}
+        :devtools {:http-root "resources/public"
+                   :http-port 8080}
+        ;; Release config for production builds
+        :release {:compiler-options {:optimizations :advanced
+                                      :infer-externs :auto}}}}}

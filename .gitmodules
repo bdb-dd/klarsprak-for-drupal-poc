@@ -1,0 +1,3 @@
+[submodule "replicant-todomvc-example"]
+	path = replicant-todomvc-example
+	url = https://github.com/anteoas/replicant-todomvc.git

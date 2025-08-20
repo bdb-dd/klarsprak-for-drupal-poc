@@ -1,0 +1,24 @@
+{
+  "name": "digdir-drupal-agent",
+  "version": "1.0.0",
+  "description": "Unified Clojure/ClojureScript application for Digdir Plain Language analysis",
+  "scripts": {
+    "dev": "shadow-cljs watch app",
+    "dev:frontend": "shadow-cljs watch app",
+    "dev:backend": "clojure -M:run",
+    "dev:all": "npm-run-all --parallel dev:frontend dev:backend",
+    "build": "shadow-cljs release app",
+    "build:all": "npm run build && clojure -T:build uber",
+    "server": "shadow-cljs server",
+    "clean": "shadow-cljs clean && rm -rf target",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "shadow-cljs": "^2.28.10",
+    "npm-run-all": "^4.1.5"
+  },
+  "keywords": ["clojure", "clojurescript", "replicant", "plain-language", "digdir"],
+  "author": "Digdir",
+  "license": "MIT"
+}

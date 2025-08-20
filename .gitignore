@@ -1,71 +1,41 @@
-# Environment files
-.env
-.env.local
-.env.*.local
+# Clojure
+target/
+.cpcache/
+.nrepl-port
+*.jar
+*.class
 
-# API Keys
-*api-key*
-*api_key*
-*.key
-*.pem
-
-# Backend - Clojure
-backend/target/
-backend/.cpcache/
-backend/.nrepl-port
-backend/.lein-repl-history
-.clj-kondo/
-.lsp/
-backend/*.jar
-backend/logs/
-
-# Frontend - Clojure
+# ClojureScript / Shadow-cljs
 .shadow-cljs/
+resources/public/js/
 node_modules/
-
-# Drupal
-drupal/modules/custom/plain_language.tar.gz
-drupal/sites/*/settings.local.php
-drupal/sites/*/files/
-drupal/sites/*/private/
 
 # IDE
 .idea/
 *.iml
 .vscode/
-*.swp
-*.swo
-*~
+.lsp/
+.clj-kondo/
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Docker
-docker-compose.override.yml
+# Environment
+.env
+.env.local
 
-# local build artifacts
-**/frontend/resources/public/js/*.js
+# Logs
+*.log
 
+# Fly.io
+fly.toml.backup
 
-# Deployment
-deploy-*.log
-*.backup
-
-# Testing
-test-results/
-coverage/
-*.test
-
-# Cache
-.cache/
-*.cache
-redis-data/
-cljs-runtime/
-
-# ignore the replicant todomvc repo
-.gitmodules 
-
-
-
-frontend/resources/public/js/main.js
+# Webapp build artifacts
+webapp/target/
+webapp/.cpcache/
+webapp/.nrepl-port
+webapp/.shadow-cljs/
+webapp/node_modules/
+webapp/resources/public/js/
+webapp/resources/js/cljs-runtime/

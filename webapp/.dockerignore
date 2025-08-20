@@ -1,0 +1,33 @@
+# flyctl launch added from .gitignore
+# Clojure
+**/target
+**/.cpcache
+**/.nrepl-port
+**/*.jar
+**/*.class
+
+# ClojureScript / Shadow-cljs
+**/.shadow-cljs
+**/resources/public/js
+**/node_modules
+
+# IDE
+**/.idea
+**/*.iml
+**/.vscode
+**/.lsp
+**/.clj-kondo
+
+# OS
+**/.DS_Store
+**/Thumbs.db
+
+# Environment
+**/.env
+**/.env.local
+
+# Logs
+**/*.log
+
+# Fly.io
+**/fly.toml.backup
