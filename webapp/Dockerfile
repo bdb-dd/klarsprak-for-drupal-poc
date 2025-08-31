@@ -33,7 +33,7 @@ RUN apk add --no-cache curl
 WORKDIR /app
 
 # Copy the uberjar from builder
-COPY --from=builder /app/target/drupal-agent-*-standalone.jar app.jar
+COPY --from=builder /app/target/klarsprak-for-drupal-*-standalone.jar app.jar
 
 # Create non-root user
 RUN addgroup -g 1000 app && \

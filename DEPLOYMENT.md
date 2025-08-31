@@ -18,7 +18,7 @@ This guide covers deploying both the backend service and Drupal module for the P
 ```bash
 # Clone the repository
 git clone [repository-url]
-cd drupal-agent
+cd klarsprak-drupal
 
 # Copy environment file and add API keys
 cp backend/.env.example backend/.env

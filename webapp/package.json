@@ -1,5 +1,5 @@
 {
-  "name": "digdir-drupal-agent",
+  "name": "digdir-klarsprak-for-drupal",
   "version": "1.0.0",
   "description": "Unified Clojure/ClojureScript application for Digdir Plain Language analysis",
   "scripts": {

@@ -1,4 +1,4 @@
-# Drupal Agent Web Application
+# Klarspråk for Drupal Web Application
 
 Unified Clojure/ClojureScript application for plain language analysis.
 
@@ -47,8 +47,8 @@ npm run build:all
 ## 🐳 Docker
 
 ```bash
-docker build -t drupal-agent .
-docker run -p 8080:8080 drupal-agent
+docker build -t klarsprak-for-drupal .
+docker run -p 8080:8080 klarsprak-for-drupal
 ```
 
 ## ☁️ Deploy to Fly.io

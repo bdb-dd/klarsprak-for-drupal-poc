@@ -138,7 +138,7 @@ After making changes:
 ```bash
 # Build and test locally
 npm run build:all
-java -jar target/drupal-agent-1.0.0-standalone.jar
+java -jar target/klarsprak-for-drupal-1.0.0-standalone.jar
 
 # Deploy to Fly.io
 fly deploy

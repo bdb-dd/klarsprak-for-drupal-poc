@@ -1,11 +1,11 @@
-# Drupal Agent
+# Klarspråk for Drupal
 
 Plain language analysis tools for Drupal and general text quality assessment.
 
 ## 📁 Repository Structure
 
 ```
-drupal-agent/
+klarsprak-drupal/
 ├── webapp/         # Unified Clojure/ClojureScript web application
 └── drupal/         # Drupal module components
 ```

@@ -2,7 +2,7 @@
   (:require [clojure.tools.build.api :as b]
             [clojure.java.shell :as shell]))
 
-(def lib 'digdir/drupal-agent)
+(def lib 'digdir/klarsprak-for-drupal)
 (def version "1.0.0")
 (def class-dir "target/classes")
 (def uber-file (format "target/%s-%s-standalone.jar" (name lib) version))
